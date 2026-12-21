@@ -1,0 +1,28 @@
+{
+  "anchor": "PROJECTS",
+  "source": {
+    "username": "briliov",
+    "visibility": "public",
+    "include_forks": false
+  },
+  "filter_topic": "showcase",
+  "exclude_repos": [
+    "briliov"
+  ],
+  "sort_by": "updated",
+  "max_items": 6,
+  "status": {
+    "prefix": "status-",
+    "default": "Active",
+    "labels": {
+      "active": "Active",
+      "mvp": "MVP",
+      "wip": "In Progress",
+      "archived": "Archived"
+    }
+  },
+  "ignore_topics": [
+    "showcase",
+    "portfolio"
+  ]
+}
