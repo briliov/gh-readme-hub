@@ -1,3 +1,5 @@
+<!-- markdownlint-configure-file { "MD033": false } -->
+
 <h1 align="center">Banner Builder</h1>
 
 <p align="center">
@@ -30,6 +32,7 @@
 ## Two Ways to Run
 
 ### 1. Hub Mode (GitHub Profile Assets)
+
 Connect the builder to your Zsh environment so `set-banner` updates `assets/banner/` from any directory.
 
 ```bash
@@ -41,6 +44,7 @@ set-banner -t "BRILIOV" -f ansi_shadow -p steel
 > **Tip:** Preview your terminal greeting anytime with `zsh "$BANNER_OUT_DIR/banner.zsh"` or source it at the bottom of `~/.zshrc`.
 
 ### 2. Standalone Mode (Any Project)
+
 Run the script independently without touching profile assets — save output into any target folder via `-o`.
 
 ```bash

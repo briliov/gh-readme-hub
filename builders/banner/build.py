@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+import logging
+
 """Offline/online CLI utility to generate Zsh and SVG banners with local presets."""
 
 import argparse
@@ -11,6 +13,9 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+
+logging.basicConfig(level=logging.INFO, format='%(message)s')
+logger = logging.getLogger(__name__)
 
 DEFAULT_FONT = 'standard'
 DEFAULT_PRESET = 'steel'
@@ -43,7 +48,7 @@ def resolve_out_dir(cli_out: Path | None, push: bool = False) -> Path:
     if push:
         if not has_repo_target():
             sys.exit(
-                'Error: --push is unavailable because repository assets/ directory was not found.'
+                'Error: --push is unavailable because repository assets/ directory was not found.',
             )
         return REPO_ASSETS_DIR / 'banner'
     if cli_out is not None:
@@ -78,7 +83,7 @@ def save_local_preset(name: str, colors: list[str]) -> None:
         json.dumps(presets, indent=2) + '\n',
         encoding='utf-8',
     )
-    print(f"Saved preset '{name}' ({', '.join(colors)}) -> {PRESETS_PATH}")
+    logger.info(f"Saved preset '{name}' ({', '.join(colors)}) -> {PRESETS_PATH}")
 
 
 def get_figlet_font_dir() -> Path:
@@ -123,20 +128,20 @@ def list_fonts() -> None:
         if font_dir.exists()
         else []
     )
-    print(f'Installed locally ({len(local_fonts)}):')
-    print(' ', ', '.join(local_fonts) if local_fonts else 'None')
+    logger.info(f'Installed locally ({len(local_fonts)}):')
+    logger.info(f'  {", ".join(local_fonts) if local_fonts else "None"}')
 
     remote_fonts = fetch_remote_font_names()
     if remote_fonts:
         local_lower = {f.lower() for f in local_fonts}
         available = [f for f in remote_fonts if f.lower() not in local_lower]
-        print(f'\nAvailable to install ({len(available)}):')
-        print(' ', ', '.join(available[:60]))
+        logger.info(f'\nAvailable to install ({len(available)}):')
+        logger.info(f'  {", ".join(available[:60])}')
         if len(available) > 60:
-            print(f'  ... and {len(available) - 60} more')
-        print("\nInstall any font with: -l install 'FONT_NAME'")
+            logger.info(f'  ... and {len(available) - 60} more')
+        logger.info("\nInstall any font with: -l install 'FONT_NAME'")
     else:
-        print('\nRemote font catalog unavailable (offline mode).')
+        logger.info('\nRemote font catalog unavailable (offline mode).')
 
 
 def install_font(font_name: str) -> None:
@@ -151,26 +156,27 @@ def install_font(font_name: str) -> None:
     target_path = font_dir / local_name
 
     req = urllib.request.Request(
-        url, headers={'User-Agent': 'gh-readme-hub-banner'}
+        url,
+        headers={'User-Agent': 'gh-readme-hub-banner'},
     )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             content = resp.read()
     except urllib.error.HTTPError as exc:
         sys.exit(
-            f"Font '{clean_stem}' not found in remote repository (HTTP {exc.code})."
+            f"Font '{clean_stem}' not found in remote repository (HTTP {exc.code}).",
         )
     except urllib.error.URLError as exc:
         sys.exit(f'Network error while downloading font: {exc.reason}')
 
     if not content.startswith(b'flf2'):
         sys.exit(
-            f"Downloaded file for '{clean_stem}' is not a valid FIGlet font."
+            f"Downloaded file for '{clean_stem}' is not a valid FIGlet font.",
         )
 
     target_path.write_bytes(content)
-    print(
-        f"Installed '{clean_stem}' -> {target_path} (use with: -f {target_path.stem})"
+    logger.info(
+        f"Installed '{clean_stem}' -> {target_path} (use with: -f {target_path.stem})",
     )
 
 
@@ -219,12 +225,20 @@ def interpolate_color(colors: list[tuple[int, int, int]], t: float) -> str:
     c1, c2 = colors[idx], colors[idx + 1]
     r1, g1, b1 = c1
     r2, g2, b2 = c2
-    blended = (round(r1 + (r2 - r1) * frac), round(g1 + (g2 - g1) * frac), round(b1 + (b2 - b1) * frac))
+    blended = (
+        round(r1 + (r2 - r1) * frac),
+        round(g1 + (g2 - g1) * frac),
+        round(b1 + (b2 - b1) * frac),
+    )
     return rgb_to_hex(blended)
 
 
 def get_progress(
-    x: int, y: int, width: int, height: int, direction: str
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+    direction: str,
 ) -> float:
     """Calculate normalized gradient progress for a character coordinate."""
     nx = x / max(1, width - 1)
@@ -262,7 +276,7 @@ def build(args: argparse.Namespace) -> None:
         if args.preset not in presets:
             available = ', '.join(presets.keys())
             sys.exit(
-                f"Unknown preset '{args.preset}' in {PRESETS_PATH}. Available: {available}"
+                f"Unknown preset '{args.preset}' in {PRESETS_PATH}. Available: {available}",
             )
         raw_colors = presets[args.preset]
         theme_label = args.preset
@@ -280,7 +294,7 @@ def build(args: argparse.Namespace) -> None:
         art_path.write_text(art_raw, encoding='utf-8')
     elif not art_path.exists():
         sys.exit(
-            f"No '{art_path}' found. Pass -t 'YOUR_TEXT' to generate one."
+            f"No '{art_path}' found. Pass -t 'YOUR_TEXT' to generate one.",
         )
 
     colors = [hex_to_rgb(c) for c in raw_colors]
@@ -307,7 +321,7 @@ def build(args: argparse.Namespace) -> None:
         zsh_row = [h_pad_str] if pad else []
         svg_spans = []
         last_hex = None
-        buffer = []
+        buffer: list[str] = []
 
         for x, ch in enumerate(line):
             if ch == ' ':
@@ -365,8 +379,8 @@ def build(args: argparse.Namespace) -> None:
         + '\n  </g>\n</svg>\n'
     )
     svg_out.write_text(svg_content, encoding='utf-8')
-    print(
-        f'Done! Saved to {out_dir} | Theme: {theme_label} | Direction: {args.direction} | Pad: {pad}'
+    logger.info(
+        f'Done! Saved to {out_dir} | Theme: {theme_label} | Direction: {args.direction} | Pad: {pad}',
     )
 
 
@@ -381,7 +395,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help='Generate new ASCII art with FIGlet (if omitted, uses banner.txt in output dir)',
     )
     parser.add_argument(
-        '-f', '--font', default=DEFAULT_FONT, help='Local FIGlet font'
+        '-f',
+        '--font',
+        default=DEFAULT_FONT,
+        help='Local FIGlet font',
     )
     parser.add_argument(
         '-p',
