@@ -1,39 +1,35 @@
-<!-- markdownlint-configure-file { "MD033": false } -->
+# Projects Data Aggregator
 
-# Projects Table Builder
-
-Self-contained module that fetches public owner repositories via the GitHub REST API, filters them by marker topic, and renders an HTML `<table>` for profile injection.
+Self-contained module that fetches public owner repositories via the GitHub REST API, filters them by regex patterns, and returns normalized JSON data.
 
 ## Structure
 
 ```text
 builders/projects/
-├── build.py       # API client, filtering logic, and CLI entrypoint
-├── config.json    # Declarative filter, sorting, and status mapping rules
+├── build.py       # API client, regex filter, normalizer, and CLI entrypoint
+├── config.json    # Default source, query filters, and tag parsing rules
+├── install.sh     # Local shell alias installer (set-projects)
 └── README.md      # Module specification
 ```
 
 ## Usage
 
-Run directly without extra arguments (reads local `config.json` automatically):
+Print normalized JSON payload for auto-detected repository owner:
 
 ```bash
-python3 builders/projects/build.py
+./builders/projects/build.py
 ```
 
-Import in synchronization pipeline:
+Filter by repository name pattern or override target user:
+
+```bash
+./builders/projects/build.py -u briliov -n "^practicum-" -t "" -o projects.json
+```
+
+Import in Python pipeline:
 
 ```python
-from builders.projects.build import build_projects_table
+from builders.projects.build import collect_projects
 
-html_table = build_projects_table()
+data = collect_projects()
 ```
-
-## Repository Contract
-
-Configure the GitHub **About** section of each public repository:
-
-- **Description:** Concise summary rendered in `Architecture & Scope`.
-- **Marker Topic:** `showcase`
-- **Status Topic (optional):** `status-<key>` (`status-active`, `status-mvp`, `status-wip`, `status-archived`). Defaults to `Active`.
-- **Tech Stack Topics:** Remaining topics (excluding `ignore_topics`) render inline as the stack.

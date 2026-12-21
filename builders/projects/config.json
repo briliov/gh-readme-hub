@@ -1,28 +1,34 @@
 {
-  "anchor": "PROJECTS",
   "source": {
-    "username": "briliov",
-    "visibility": "public",
-    "include_forks": false
+    "username": null,
+    "include_forks": false,
+    "exclude_profile_repo": true
   },
-  "filter_topic": "showcase",
-  "exclude_repos": [
-    "briliov"
+  "queries": [
+    {
+      "id": "projects",
+      "filter": {
+        "mode": "any",
+        "name_pattern": null,
+        "topic_pattern": "^showcase$",
+        "exclude": []
+      },
+      "sort": "updated",
+      "limit": 6
+    }
   ],
-  "sort_by": "updated",
-  "max_items": 6,
-  "status": {
-    "prefix": "status-",
-    "default": "Active",
-    "labels": {
+  "parsing": {
+    "status_prefix": "status-",
+    "default_status": "Active",
+    "status_labels": {
       "active": "Active",
       "mvp": "MVP",
       "wip": "In Progress",
       "archived": "Archived"
-    }
-  },
-  "ignore_topics": [
-    "showcase",
-    "portfolio"
-  ]
+    },
+    "ignore_topics": [
+      "showcase",
+      "portfolio"
+    ]
+  }
 }
