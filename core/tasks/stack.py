@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict
 import logging
 import shutil
-import urllib.parse
-from collections import Counter, defaultdict
 from typing import Any
+import urllib.parse
 
-import yaml
 from badges.providers import build_pipeline, resolve_icon_info
 from badges.svg_builder import create_svg_badge
+import yaml
 
 from core.constants import (
     BADGES_DIR,
@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 
 UNSORTED_GROUP_NAME: str = 'Unsorted'
 
+
 def load_stack_config() -> tuple[
     set[str], dict[str, str], dict[str, list[str]],
 ]:
@@ -53,14 +54,17 @@ def load_stack_config() -> tuple[
     }
     return ignore, aliases, groups
 
+
 def format_stack_yaml(payload: dict[str, Any]) -> str:
     """Render stack.yml with blank lines between sections, groups, and repos."""
     lines: list[str] = []
 
+    # 1. ignore
     lines.append('ignore:')
     for item in payload.get('ignore') or []:
         lines.append(f'  - {item}')
 
+    # 2. aliases
     lines.extend(['', 'aliases:'])
     aliases = payload.get('aliases') or {}
     if aliases:
@@ -69,6 +73,7 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
     else:
         lines.append('  {}')
 
+    # 3. groups
     lines.extend(['', 'groups:'])
     for idx, (grp, items) in enumerate((payload.get('groups') or {}).items()):
         if idx > 0:
@@ -80,6 +85,7 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
         else:
             lines.append('    []')
 
+    # 4. unresolved (missing icons grouped by repository URL)
     lines.extend(['', 'unresolved:'])
     unresolved = payload.get('unresolved') or {}
     if unresolved:
@@ -92,7 +98,24 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
     else:
         lines.append('  {}')
 
+    # 5. unlinked_repos (owned repos missing TECH_STACK anchor markers)
+    lines.extend(['', 'unlinked_repos:'])
+    unlinked = payload.get('unlinked_repos') or {}
+    if unlinked:
+        for idx, (repo_url, topics) in enumerate(unlinked.items()):
+            if idx > 0:
+                lines.append('')
+            lines.append(f'  {repo_url}:')
+            if topics:
+                for topic in topics:
+                    lines.append(f'    - {topic}')
+            else:
+                lines.append('    []')
+    else:
+        lines.append('  {}')
+
     return chr(10).join(lines) + chr(10)
+
 
 def sync_stack_config(
     username: str,
@@ -101,8 +124,9 @@ def sync_stack_config(
     groups: dict[str, list[str]],
     valid_topics: dict[str, str],
     missing_icons: dict[str, list[str]],
+    unlinked_repos: dict[str, list[str]],
 ) -> list[str]:
-    """Persist updated Unsorted group and repo-grouped unresolved topics."""
+    """Persist Unsorted group, unresolved topics, and unlinked repos to stack.yml."""
     categorized: set[str] = set()
     updated_groups: dict[str, list[str]] = {}
 
@@ -127,22 +151,30 @@ def sync_stack_config(
         for repo, topics in sorted(repo_to_missing.items())
     }
 
+    unlinked_by_url = {
+        f'{GITHUB_WEB_URL}/{username}/{repo}': sorted(topics)
+        for repo, topics in sorted(unlinked_repos.items())
+    }
+
     payload: dict[str, Any] = {
         'ignore': sorted(ignore),
         'aliases': dict(sorted(aliases.items())),
         'groups': updated_groups,
         'unresolved': unresolved_by_url,
+        'unlinked_repos': unlinked_by_url,
     }
 
     STACK_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     STACK_CONFIG_PATH.write_text(format_stack_yaml(payload), encoding='utf-8')
     logger.info(
-        'Updated %s (unsorted=%d, unresolved_repos=%d).',
+        'Updated %s (unsorted=%d, unresolved_repos=%d, unlinked_repos=%d).',
         STACK_CONFIG_PATH.name,
         len(unsorted_topics),
         len(unresolved_by_url),
+        len(unlinked_by_url),
     )
     return unsorted_topics
+
 
 def format_grouped_html(
     topics: list[str],
@@ -197,8 +229,9 @@ def format_grouped_html(
 
     return '<table>\n' + '\n'.join(rows) + '\n</table>'
 
+
 def run(*, dry_run: bool = False) -> TaskResult:
-    """Generate SVG badges, sync stack.yml, and inject remote READMEs."""
+    """Generate SVG badges, audit anchors, sync stack.yml, and update READMEs."""
     username = get_username()
     brand_colors = fetch_brand_colors()
     topic_repos, repo_topics = collect_topics_data(username)
@@ -253,6 +286,51 @@ def run(*, dry_run: bool = False) -> TaskResult:
     print_stack_report(username, matched_records, missing_icons)
 
     updated_targets: list[str] = []
+    unlinked_repos: dict[str, list[str]] = {}
+    raw_base = f'{RAW_GITHUB_URL}/{username}/gh-readme-hub/master/'
+
+    profile_html = format_grouped_html(
+        list(topic_repos.keys()),
+        valid_topics,
+        username,
+        groups,
+        base_asset_prefix=raw_base,
+    )
+    if profile_html:
+        profile_status = update_remote_repo_readme(
+            username,
+            username,
+            profile_html,
+            STACK_START_MARKER,
+            STACK_END_MARKER,
+            dry_run=dry_run,
+        )
+        if profile_status == 'updated':
+            updated_targets.append(f'{username}/README.md')
+
+    for repo_name, topics in repo_topics.items():
+        if repo_name == 'gh-readme-hub':
+            continue
+        repo_html = format_grouped_html(
+            topics,
+            valid_topics,
+            username,
+            groups,
+            base_asset_prefix=raw_base,
+        )
+        status = update_remote_repo_readme(
+            username,
+            repo_name,
+            repo_html,
+            STACK_START_MARKER,
+            STACK_END_MARKER,
+            dry_run=dry_run,
+        )
+        if status == 'updated':
+            updated_targets.append(repo_name)
+        elif status == 'missing_anchor':
+            unlinked_repos[repo_name] = topics
+
     if dry_run:
         categorized = {
             t
@@ -265,48 +343,15 @@ def run(*, dry_run: bool = False) -> TaskResult:
         )
     else:
         unsorted_topics = sync_stack_config(
-            username, ignore, aliases, groups, valid_topics, missing_icons,
-        )
-        updated_targets.append(f'configs/{STACK_CONFIG_PATH.name}')
-
-    raw_base = f'{RAW_GITHUB_URL}/{username}/gh-readme-hub/master/'
-
-    profile_html = format_grouped_html(
-        list(topic_repos.keys()),
-        valid_topics,
-        username,
-        groups,
-        base_asset_prefix=raw_base,
-    )
-    if profile_html and update_remote_repo_readme(
-        username,
-        username,
-        profile_html,
-        STACK_START_MARKER,
-        STACK_END_MARKER,
-        dry_run=dry_run,
-    ):
-        updated_targets.append(f'{username}/README.md')
-
-    for repo_name, topics in repo_topics.items():
-        if repo_name == 'gh-readme-hub':
-            continue
-        repo_html = format_grouped_html(
-            topics,
-            valid_topics,
             username,
+            ignore,
+            aliases,
             groups,
-            base_asset_prefix=raw_base,
+            valid_topics,
+            missing_icons,
+            unlinked_repos,
         )
-        if repo_html and update_remote_repo_readme(
-            username,
-            repo_name,
-            repo_html,
-            STACK_START_MARKER,
-            STACK_END_MARKER,
-            dry_run=dry_run,
-        ):
-            updated_targets.append(repo_name)
+        updated_targets.insert(0, f'configs/{STACK_CONFIG_PATH.name}')
 
     provider_counts = dict(Counter(r['provider'] for r in matched_records))
     return build_task_result(
@@ -319,6 +364,7 @@ def run(*, dry_run: bool = False) -> TaskResult:
             'ignored_count': ignored_count,
             'unsorted_topics': unsorted_topics,
             'missing_icons': sorted(missing_icons.keys()),
+            'unlinked_repos': sorted(unlinked_repos.keys()),
             'providers': provider_counts,
         },
     )

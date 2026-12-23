@@ -86,7 +86,7 @@ def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     monkeypatch.setattr(
         stack,
         'update_remote_repo_readme',
-        lambda user, repo, *a, **kw: repo == user,
+        lambda user, repo, *a, **kw: 'updated' if repo == user else 'missing_anchor',
     )
 
     # 1. Dry-run mode does not overwrite stack.yml
@@ -108,3 +108,7 @@ def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     assert saved_cfg['groups']['Unsorted'] == ['celery']
     expected_url = f'{stack.GITHUB_WEB_URL}/briliov/repo-b'
     assert saved_cfg['unresolved'] == {expected_url: ['unknown-tech']}
+    assert saved_cfg['unlinked_repos'] == {
+        f'{stack.GITHUB_WEB_URL}/briliov/repo-a': ['celery', 'python', 'showcase'],
+        expected_url: ['unknown-tech'],
+    }

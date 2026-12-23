@@ -65,8 +65,6 @@ unresolved:
 
   https://github.com/briliov/discord-private-channels:
     - disnake
-    - disnake-bots
-    - disnake-slash-command
 
   https://github.com/briliov/practicum-django-rest-api-foodgram:
     - flake8
@@ -94,7 +92,6 @@ unresolved:
     - flake8
     - lxml
     - parser
-    - pep8
     - requests
     - scraping
 
@@ -104,9 +101,7 @@ unresolved:
   https://github.com/briliov/practicum-room-reservation:
     - alembic
     - async
-    - python3
     - rest-api
-    - sqlite3
     - xlsxwriter
     - yandex-disk-api
 
@@ -124,7 +119,6 @@ unresolved:
   https://github.com/briliov/practicum-yandex-disk-api-uploader:
     - httpx
     - python-dotenv
-    - python3
     - rest-api
     - xlsxwriter
     - yandex-disk-api

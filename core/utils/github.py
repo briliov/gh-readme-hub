@@ -174,53 +174,41 @@ def collect_topics_data(
 def update_remote_repo_readme(
     username: str,
     repo_name: str,
-    rendered_block: str,
+    new_block: str,
     start_marker: str,
     end_marker: str,
     *,
     dry_run: bool = False,
-) -> bool:
-    """Update README.md in a target repository if markers are present."""
-    api_url = (
-        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/README.md'
-    )
+) -> str:
+    """Inject updated block into a remote repository README via Contents API."""
+    api_url = f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/README.md'
     try:
-        file_meta = github_request(api_url)
+        file_info = github_request(api_url)
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            logger.debug('Repo %s has no README.md, skipping.', repo_name)
-            return False
-        logger.warning('Failed to read README.md in %s: %s', repo_name, exc)
-        return False
+            logger.debug('No README.md in %s (HTTP 404), skipping.', repo_name)
+            return 'missing_anchor'
+        raise
 
-    if not isinstance(file_meta, dict) or 'content' not in file_meta:
-        return False
-
-    sha = file_meta['sha']
-    current_text = base64.b64decode(file_meta['content']).decode('utf-8')
-
+    raw_b64 = file_info.get('content', '')
+    current_text = base64.b64decode(raw_b64).decode('utf-8')
     try:
-        updated_text = inject_block(
-            current_text, rendered_block, start_marker, end_marker,
-        )
+        updated_text = inject_block(current_text, new_block, start_marker, end_marker)
     except ValueError:
-        return False
+        return 'missing_anchor'
 
     if updated_text == current_text:
-        logger.info('Repo %-32s -> README already up to date.', repo_name)
-        return False
+        return 'unchanged'
 
     if dry_run:
-        logger.info(
-            'Repo %-32s -> [DRY-RUN] README would be updated.', repo_name,
-        )
-        return True
+        logger.info('[DRY-RUN] Would update %s/README.md', repo_name)
+        return 'updated'
 
     payload = {
         'message': 'DOCS | Update repository README section',
         'content': base64.b64encode(updated_text.encode('utf-8')).decode('ascii'),
-        'sha': sha,
+        'sha': file_info['sha'],
     }
     github_request(api_url, method='PUT', payload=payload)
-    logger.info('Repo %-32s -> README.md UPDATED.', repo_name)
-    return True
+    logger.info('Updated %s/README.md', repo_name)
+    return 'updated'
