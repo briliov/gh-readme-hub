@@ -107,4 +107,5 @@ def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     saved_cfg = yaml.safe_load(stack_cfg.read_text(encoding='utf-8'))
     assert saved_cfg['groups']['Core'] == ['python']
     assert saved_cfg['groups']['Unsorted'] == ['celery']
-    assert saved_cfg['unresolved'] == {'https://github.com': ['unknown-tech']}
+    expected_url = f'{stack.GITHUB_WEB_URL}/briliov/repo-b'
+    assert saved_cfg['unresolved'] == {expected_url: ['unknown-tech']}

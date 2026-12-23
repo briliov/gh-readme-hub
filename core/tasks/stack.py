@@ -96,9 +96,7 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
     else:
         lines.append('  {}')
 
-    return '
-'.join(lines) + '
-'
+    return chr(10).join(lines) + chr(10)
 
 def sync_stack_config(
     username: str,
