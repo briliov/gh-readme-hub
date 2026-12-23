@@ -1,4 +1,4 @@
-"""Shared constants and repository paths for profile synchronization."""
+"""Shared constants, file paths, and markdown anchor markers."""
 
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ STACK_START_MARKER: str = '<!-- TECH_STACK:START -->'
 STACK_END_MARKER: str = '<!-- TECH_STACK:END -->'
 PROJECTS_START_MARKER: str = '<!-- PROJECTS:START -->'
 PROJECTS_END_MARKER: str = '<!-- PROJECTS:END -->'
+KNOWLEDGE_START_MARKER: str = '<!-- KNOWLEDGE:START -->'
+KNOWLEDGE_END_MARKER: str = '<!-- KNOWLEDGE:END -->'
 
 GITHUB_WEB_URL: str = 'https://github.com'
 GITHUB_API_URL: str = 'https://github.com'

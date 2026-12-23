@@ -1,1 +1,1 @@
-"""Automated GitHub profile tech stack SVG badge generator."""
+"""Control plane package for GitHub profile and repository synchronization."""
