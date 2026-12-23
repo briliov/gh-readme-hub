@@ -1,4 +1,4 @@
-name: Sync Profile Hub
+name: Profile Hub Pipeline
 
 on:
   schedule:
@@ -7,26 +7,34 @@ on:
     branches:
       - master
     paths:
-      - 'configs/stack.yml'
+      - 'configs/**'
       - 'assets/custom_icons/**'
       - 'core/**'
       - 'builders/**'
+      - 'tests/**'
+      - '.github/workflows/sync-profile.yml'
   workflow_dispatch:
     inputs:
       task:
-        description: 'Task to run (all or specific task name)'
-        required: false
+        description: 'Select task to execute'
+        required: true
         default: 'all'
         type: choice
         options:
           - all
           - stack
+      dry_run:
+        description: 'Run in preview mode without committing changes'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 jobs:
-  sync:
+  lint-and-test:
+    name: Stage 1 | Lint & Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -37,33 +45,97 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Install dependencies
-        run: python -m pip install --upgrade pip pyyaml pillow pytest
+      - name: Install test and lint dependencies
+        run: python -m pip install --upgrade pip ruff pyyaml pillow pytest
 
-      - name: Run test suite
-        run: PYTHONPATH=.:builders pytest -v
+      - name: Check code style with Ruff
+        run: ruff check core builders/badges tests/test_core.py tests/test_task_*.py
 
-      - name: Run synchronization task
+      - name: Run core and task unit tests
+        run: PYTHONPATH=.:builders pytest tests/test_core.py tests/test_task_*.py -v
+
+  sync-tasks:
+    name: Stage 2 | Execute Sync Tasks
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install runtime dependencies
+        run: python -m pip install --upgrade pip pyyaml pillow
+
+      - name: Run profile-sync tasks
+        id: run_sync
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
           TASK_INPUT: ${{ github.event.inputs.task }}
+          DRY_RUN_INPUT: ${{ github.event.inputs.dry_run }}
         run: |
-          if [ -n "$TASK_INPUT" ] && [ "$TASK_INPUT" != "all" ]; then
-            PYTHONPATH=. python -m core --task "$TASK_INPUT" --json-report > sync_report.json
-          else
-            PYTHONPATH=. python -m core --json-report > sync_report.json
+          ARGS="--json-report"
+          if [ -n "\(TASK_INPUT" ] && [ "\)TASK_INPUT" != "all" ]; then
+            ARGS="$ARGS --task $TASK_INPUT"
           fi
+          if [ "$DRY_RUN_INPUT" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          PYTHONPATH=. python -m core $ARGS > sync_report.json
 
-      - name: Write job summary
+      - name: Render readable Job Summary & Tracebacks
         if: always()
         run: |
-          echo "### Sync Execution Summary" >> "$GITHUB_STEP_SUMMARY"
-          echo '```json' >> "\$GITHUB_STEP_SUMMARY"
-          cat sync_report.json >> "\$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          summary_path = Path('sync_report.json')
+          lines = ['## Profile Hub Execution Report', '']
+
+          if not summary_path.is_file() or not summary_path.read_text(encoding='utf-8').strip():
+              lines.append('> **Error:** Task dispatcher crashed before generating JSON report. Check step logs above.')
+          else:
+              report = json.loads(summary_path.read_text(encoding='utf-8'))
+              lines.append('| Task | Status | Processed | Updated Targets |')
+              lines.append('| :--- | :--- | :---: | :--- |')
+              for item in report:
+                  targets = ', '.join(item.get('targets_updated') or []) or '-'
+                  lines.append(
+                      f"| `{item['task']}` | **{item['status'].upper()}** | {item['items_processed']} | {targets} |"
+                  )
+              lines.append('')
+              for item in report:
+                  tb = (item.get('details') or {}).get('traceback')
+                  if tb:
+                      lines.append(f"### Traceback: `{item['task']}`")
+                      lines.append('```python')
+                      lines.append(tb.strip())
+                      lines.append('```')
+                      lines.append('')
+
+              lines.append('<details><summary>Raw JSON Payload</summary>')
+              lines.append('')
+              lines.append('```json')
+              lines.append(json.dumps(report, indent=2, ensure_ascii=False))
+              lines.append('```')
+              lines.append('</details>')
+
+          with open('$GITHUB_STEP_SUMMARY', 'a', encoding='utf-8') as f:
+              f.write('\n'.join(lines) + '\n')
+          PY
           rm -f sync_report.json
 
+      - name: Fail job if sync step failed
+        if: steps.run_sync.outcome == 'failure'
+        run: exit 1
+
       - name: Commit and push updated assets and README
+        if: github.event.inputs.dry_run != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@github.com"

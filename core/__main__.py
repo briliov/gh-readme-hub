@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import traceback
 
 from core.constants import REPO_ROOT
 
@@ -12,7 +13,7 @@ _BUILDERS_DIR = str(REPO_ROOT / 'builders')
 if _BUILDERS_DIR not in sys.path:
     sys.path.insert(0, _BUILDERS_DIR)
 
-from core.tasks import TASKS
+from core.tasks import TASKS, TaskProtocol
 from core.utils.reporter import TaskResult, print_execution_summary
 
 logging.basicConfig(
@@ -21,7 +22,6 @@ logging.basicConfig(
     datefmt='%H:%M:%S',
 )
 logger = logging.getLogger(__name__)
-
 
 def parse_args() -> argparse.Namespace:
     """Parse CLI arguments for task selection and output format."""
@@ -47,6 +47,37 @@ def parse_args() -> argparse.Namespace:
     )
     return parser.parse_args()
 
+def run_single_task(
+    task_name: str,
+    runner: TaskProtocol,
+    *,
+    dry_run: bool,
+) -> TaskResult:
+    """Execute one task with structured logging and full traceback capture."""
+    mode_label = 'DRY-RUN' if dry_run else 'LIVE'
+    logger.info('=== [TASK: %s] START (%s) ===', task_name, mode_label)
+    try:
+        result = runner(dry_run=dry_run)
+    except Exception as exc:  # noqa: BLE001
+        tb_str = traceback.format_exc()
+        logger.error('=== [TASK: %s] FAILED: %s ===\n%s', task_name, exc, tb_str)
+        return TaskResult(
+            task=task_name,
+            status='failed',
+            details={
+                'error': f'{type(exc).__name__}: {exc}',
+                'traceback': tb_str,
+            },
+        )
+
+    logger.info(
+        '=== [TASK: %s] DONE -> %s (processed=%d, updated=%s) ===',
+        task_name,
+        result.status.upper(),
+        result.items_processed,
+        ', '.join(result.targets_updated) if result.targets_updated else 'none',
+    )
+    return result
 
 def main() -> None:
     """Dispatch selected synchronization tasks and emit structured feedback."""
@@ -62,38 +93,25 @@ def main() -> None:
 
     for task_name in selected:
         if task_name not in TASKS:
-            logger.error('Unknown task: %s', task_name)
+            logger.error('=== [TASK: %s] UNKNOWN TASK ===', task_name)
             results.append(
                 TaskResult(
                     task=task_name,
                     status='failed',
-                    details={'error': 'Unknown task name'},
+                    details={'error': f'Unknown task name: {task_name}'},
                 ),
             )
             has_failures = True
             continue
 
-        logger.info('Starting task: %s (dry_run=%s)', task_name, args.dry_run)
-        try:
-            result = TASKS[task_name](dry_run=args.dry_run)
-        except Exception as exc:
-            logger.exception('Task %s failed', task_name)
-            result = TaskResult(
-                task=task_name,
-                status='failed',
-                details={'error': str(exc)},
-            )
+        result = run_single_task(task_name, TASKS[task_name], dry_run=args.dry_run)
+        if result.status == 'failed':
             has_failures = True
-
         results.append(result)
-        logger.info(
-            'Completed task: %s -> %s', task_name, result.status.upper(),
-        )
 
     print_execution_summary(results, as_json=args.json_report)
     if has_failures:
         sys.exit(1)
-
 
 if __name__ == '__main__':
     main()
