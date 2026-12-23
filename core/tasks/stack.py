@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
 import logging
 import shutil
-from typing import Any
 import urllib.parse
+from collections import Counter, defaultdict
+from typing import Any
 
+import yaml
 from badges.providers import build_pipeline, resolve_icon_info
 from badges.svg_builder import create_svg_badge
-import yaml
 
 from core.constants import (
     BADGES_DIR,
