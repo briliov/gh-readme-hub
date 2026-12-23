@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
-from profile_sync.config import BADGES_DIR, SVG_NS
+from badges.config import BADGES_DIR, SVG_NS
 
 ET.register_namespace('', SVG_NS)
 

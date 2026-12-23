@@ -1,17 +1,26 @@
-name: Sync Profile Stack
+name: Sync Profile Hub
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '0 */6 * * *'
   push:
     branches:
-      - main
       - master
     paths:
-      - 'src/**'
-      - 'pyproject.toml'
-      - '.github/workflows/sync-profile.yml'
+      - 'configs/stack.yml'
+      - 'assets/custom_icons/**'
+      - 'core/**'
+      - 'builders/**'
   workflow_dispatch:
+    inputs:
+      task:
+        description: 'Task to run (all or specific task name)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - stack
 
 permissions:
   contents: write
@@ -20,26 +29,46 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout profile repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python 3.13
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.13'
 
-      - name: Install profile-sync package
-        run: pip install .
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pyyaml pillow pytest
 
-      - name: Update README stack badges
+      - name: Run test suite
+        run: PYTHONPATH=.:builders pytest -v
+
+      - name: Run synchronization task
         env:
-          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
-        run: profile-sync
-
-      - name: Commit and push README and badges if changed
+          GITHUB_TOKEN: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          TASK_INPUT: ${{ github.event.inputs.task }}
         run: |
-          git config user.name "${{ github.actor }}"
-          git config user.email "${{ github.actor_id }}+${{ github.actor }}@://github.com"
-          git add -A README.md assets/badges/
-          git diff --staged --quiet || git commit -m "DOCS | update profile tech stack badges"
-          git push
+          if [ -n "$TASK_INPUT" ] && [ "$TASK_INPUT" != "all" ]; then
+            PYTHONPATH=. python -m core --task "$TASK_INPUT" --json-report > sync_report.json
+          else
+            PYTHONPATH=. python -m core --json-report > sync_report.json
+          fi
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "### Sync Execution Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "\$GITHUB_STEP_SUMMARY"
+          cat sync_report.json >> "\$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          rm -f sync_report.json
+
+      - name: Commit and push updated assets and README
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@github.com"
+          git add README.md assets/badges
+          if ! git diff --staged --quiet; then
+            git commit -m "DOCS | Update tech stack badges and README"
+            git push
+          fi

@@ -7,8 +7,9 @@ import urllib.error
 import urllib.request
 
 from PIL import Image
-from profile_sync.config import EXPLORE_RAW_URL, ICON_SIZE
-from profile_sync.providers.base import IconProvider, IconResult
+
+from badges.config import EXPLORE_RAW_URL, ICON_SIZE
+from badges.providers.base import IconProvider, IconResult
 
 logger = logging.getLogger(__name__)
 

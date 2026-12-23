@@ -1,180 +1,234 @@
-"""Unit tests for the core orchestration package."""
+"""Pytest suite for core orchestration, utilities, and CLI dispatcher."""
 
 from __future__ import annotations
 
-import io
+import base64
 import json
 from pathlib import Path
-import tempfile
-import unittest
-from unittest.mock import patch
+import sys
+from unittest.mock import MagicMock
+
+import pytest
 
 from core import __main__ as cli_main
 from core.utils import github, injector, reporter
 
 
-class TestInjector(unittest.TestCase):
-    """Tests for anchor-based markdown replacement."""
-
-    def test_inject_block_replaces_inner_content(self) -> None:
-        """Replace content strictly between start and end markers."""
-        source = (
-            '# Title\n'
-            '<!-- TEST:START -->\n'
-            'old content\n'
-            '<!-- TEST:END -->\n'
-            'Footer'
-        )
-        result = injector.inject_block(
-            source, 'new content', '<!-- TEST:START -->', '<!-- TEST:END -->',
-        )
-        expected = (
-            '# Title\n'
-            '<!-- TEST:START -->\n'
-            'new content\n'
-            '<!-- TEST:END -->\n'
-            'Footer'
-        )
-        self.assertEqual(result, expected)
-
-    def test_inject_block_raises_when_markers_missing(self) -> None:
-        """Raise ValueError when target markers do not exist."""
-        with self.assertRaises(ValueError):
-            injector.inject_block(
-                'Plain markdown without anchors',
-                'payload',
-                '<!-- MISSING:START -->',
-                '<!-- MISSING:END -->',
-            )
+def test_inject_block_replaces_content_between_markers() -> None:
+    """Ensure content strictly between start and end markers is replaced."""
+    source = 'Header\n<!-- TEST:START -->\nold\n<!-- TEST:END -->\nFooter'
+    result = injector.inject_block(
+        source,
+        '<p>new</p>',
+        '<!-- TEST:START -->',
+        '<!-- TEST:END -->',
+    )
+    assert (
+        result
+        == 'Header\n<!-- TEST:START -->\n<p>new</p>\n<!-- TEST:END -->\nFooter'
+    )
 
 
-class TestReporter(unittest.TestCase):
-    """Tests for TaskResult builder, JSON summary, and local README updates."""
-
-    def test_build_task_result_statuses(self) -> None:
-        """Resolve execution status according to flags and updated targets."""
-        res_skipped = reporter.build_task_result(
-            'demo', items_processed=0, targets_updated=[], skipped=True,
-        )
-        res_dry = reporter.build_task_result(
-            'demo', items_processed=5, targets_updated=['README.md'], dry_run=True,
-        )
-        res_updated = reporter.build_task_result(
-            'demo', items_processed=5, targets_updated=['README.md'],
-        )
-        res_unchanged = reporter.build_task_result(
-            'demo', items_processed=5, targets_updated=[],
+def test_inject_block_raises_when_markers_missing() -> None:
+    """Ensure ValueError is raised when target markers do not exist."""
+    with pytest.raises(ValueError, match='not found'):
+        injector.inject_block(
+            'Plain markdown without markers',
+            '<p>new</p>',
+            '<!-- MISSING:START -->',
+            '<!-- MISSING:END -->',
         )
 
-        self.assertEqual(res_skipped.status, 'skipped')
-        self.assertEqual(res_dry.status, 'dry_run')
-        self.assertEqual(res_updated.status, 'updated')
-        self.assertEqual(res_unchanged.status, 'unchanged')
 
-    def test_update_local_readme_respects_dry_run(self) -> None:
-        """Write changes only when dry_run is False."""
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            readme = Path(tmp_dir) / 'README.md'
-            readme.write_text(
-                '<!-- SEC:START -->\nold\n<!-- SEC:END -->\n',
-                encoding='utf-8',
-            )
-            with patch.object(reporter, 'README_PATH', readme):
-                changed_dry = reporter.update_local_readme(
-                    'new', '<!-- SEC:START -->', '<!-- SEC:END -->', dry_run=True,
-                )
-                self.assertTrue(changed_dry)
-                self.assertIn('old', readme.read_text(encoding='utf-8'))
-
-                changed_real = reporter.update_local_readme(
-                    'new', '<!-- SEC:START -->', '<!-- SEC:END -->', dry_run=False,
-                )
-                self.assertTrue(changed_real)
-                self.assertIn('new', readme.read_text(encoding='utf-8'))
-
-                changed_again = reporter.update_local_readme(
-                    'new', '<!-- SEC:START -->', '<!-- SEC:END -->', dry_run=False,
-                )
-                self.assertFalse(changed_again)
-
-    def test_print_execution_summary_json_output(self) -> None:
-        """Emit valid JSON array when as_json is enabled."""
-        sample = [
-            reporter.TaskResult(
-                task='stack',
-                status='updated',
-                items_processed=10,
-                targets_updated=['README.md'],
-                details={'badges': 10},
-            ),
-        ]
-        buffer = io.StringIO()
-        with patch('sys.stdout', buffer):
-            reporter.print_execution_summary(sample, as_json=True)
-
-        parsed = json.loads(buffer.getvalue())
-        self.assertEqual(len(parsed), 1)
-        self.assertEqual(parsed[0]['task'], 'stack')
-        self.assertEqual(parsed[0]['status'], 'updated')
+@pytest.mark.parametrize(
+    ('targets', 'dry_run', 'skipped', 'expected'),
+    [
+        (['README.md'], False, True, 'skipped'),
+        (['README.md'], True, False, 'dry_run'),
+        (['README.md'], False, False, 'updated'),
+        ([], False, False, 'unchanged'),
+    ],
+)
+def test_build_task_result_statuses(
+    targets: list[str],
+    dry_run: bool,
+    skipped: bool,
+    expected: str,
+) -> None:
+    """Verify status precedence across skipped, dry_run, updated, and unchanged."""
+    res = reporter.build_task_result(
+        'demo',
+        items_processed=3,
+        targets_updated=targets,
+        dry_run=dry_run,
+        skipped=skipped,
+    )
+    assert res.status == expected
 
 
-class TestGithubClient(unittest.TestCase):
-    """Tests for repository caching and filtering."""
-
-    def setUp(self) -> None:
-        """Clear repository cache before each test."""
-        github._REPOS_CACHE.clear()
-
-    def test_fetch_user_repositories_caches_and_filters(self) -> None:
-        """Exclude forks and profile repo, and reuse cached response."""
-        mock_payload = [
-            {'name': 'briliov', 'fork': False, 'topics': []},
-            {'name': 'forked-lib', 'fork': True, 'topics': ['python']},
-            {'name': 'gh-readme-hub', 'fork': False, 'topics': ['python']},
-        ]
-        with patch.object(
-            github, 'github_request', return_value=mock_payload,
-        ) as mock_req:
-            first = github.fetch_user_repositories('briliov')
-            second = github.fetch_user_repositories('briliov')
-
-        self.assertEqual(mock_req.call_count, 1)
-        self.assertEqual(len(first), 1)
-        self.assertEqual(first[0]['name'], 'gh-readme-hub')
-        self.assertEqual(first, second)
+def test_format_table_renders_unicode_borders() -> None:
+    """Verify stdlib Unicode table renders headers and rows cleanly."""
+    rendered = reporter.format_table(['Task', 'Status'], [['stack', 'OK']])
+    assert '╭─' in rendered
+    assert '│ Task  │ Status │' in rendered
+    assert '│ stack │ OK     │' in rendered
+    assert '╰─' in rendered
 
 
-class TestDispatcher(unittest.TestCase):
-    """Tests for CLI dispatcher routing and error isolation."""
-
-    def test_dispatcher_isolates_task_failures(self) -> None:
-        """Continue executing remaining tasks if one raises an exception."""
-
-        def broken_task(*, dry_run: bool = False) -> reporter.TaskResult:
-            raise RuntimeError('Network timeout')
-
-        def healthy_task(*, dry_run: bool = False) -> reporter.TaskResult:
-            return reporter.TaskResult(
-                task='healthy', status='dry_run' if dry_run else 'updated',
-            )
-
-        fake_tasks = {'broken': broken_task, 'healthy': healthy_task}
-        buffer = io.StringIO()
-
-        with (
-            patch.object(cli_main, 'TASKS', fake_tasks),
-            patch('sys.argv', ['profile-sync', '--dry-run', '--json-report']),
-            patch('sys.stdout', buffer),
-            self.assertRaises(SystemExit) as exit_ctx,
-        ):
-            cli_main.main()
-
-        self.assertEqual(exit_ctx.exception.code, 1)
-        report = json.loads(buffer.getvalue())
-        statuses = {item['task']: item['status'] for item in report}
-        self.assertEqual(statuses['broken'], 'failed')
-        self.assertEqual(statuses['healthy'], 'dry_run')
+def test_print_execution_summary_json_output(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify JSON report mode writes valid serialized TaskResult list."""
+    sample = [
+        reporter.TaskResult(
+            task='stack',
+            status='updated',
+            items_processed=5,
+            targets_updated=['README.md'],
+            details={'badges': 5},
+        ),
+    ]
+    reporter.print_execution_summary(sample, as_json=True)
+    captured = capsys.readouterr()
+    parsed = json.loads(captured.out)
+    assert len(parsed) == 1
+    assert parsed[0]['task'] == 'stack'
+    assert parsed[0]['targets_updated'] == ['README.md']
 
 
-if __name__ == '__main__':
-    unittest.main()
+def test_update_local_readme_dry_run_and_write(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify local README is untouched on dry_run and updated otherwise."""
+    readme = tmp_path / 'README.md'
+    readme.write_text(
+        'Top\n<!-- A:START -->\nold\n<!-- A:END -->\nBottom',
+        encoding='utf-8',
+    )
+    monkeypatch.setattr(reporter, 'README_PATH', readme)
+
+    assert reporter.update_local_readme(
+        'new',
+        '<!-- A:START -->',
+        '<!-- A:END -->',
+        dry_run=True,
+    )
+    assert 'old' in readme.read_text(encoding='utf-8')
+
+    assert reporter.update_local_readme(
+        'new',
+        '<!-- A:START -->',
+        '<!-- A:END -->',
+        dry_run=False,
+    )
+    assert 'new' in readme.read_text(encoding='utf-8')
+
+    assert not reporter.update_local_readme(
+        'new',
+        '<!-- A:START -->',
+        '<!-- A:END -->',
+        dry_run=False,
+    )
+
+
+def test_fetch_user_repositories_filters_and_caches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ensure forks and profile repo are excluded and API is called once."""
+    github._REPOS_CACHE.clear()
+    fake_repos = [
+        {'name': 'briliov', 'fork': False, 'topics': ['meta']},
+        {'name': 'forked-repo', 'fork': True, 'topics': ['python']},
+        {'name': 'app-one', 'fork': False, 'topics': ['python', 'docker']},
+    ]
+    mock_req = MagicMock(return_value=fake_repos)
+    monkeypatch.setattr(github, 'github_request', mock_req)
+
+    first = github.fetch_user_repositories('briliov')
+    second = github.fetch_user_repositories('briliov')
+
+    assert len(first) == 1
+    assert first[0]['name'] == 'app-one'
+    assert first == second
+    mock_req.assert_called_once()
+
+
+def test_update_remote_repo_readme_sends_put_on_diff(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify remote README update decodes base64, injects block, and PUTs."""
+    raw_md = 'Title\n<!-- S:START -->\nold\n<!-- S:END -->'
+    encoded = base64.b64encode(raw_md.encode('utf-8')).decode('ascii')
+
+    def fake_request(
+        url: str,
+        method: str = 'GET',
+        payload: dict | None = None,
+    ) -> dict:
+        if method == 'GET':
+            return {'sha': 'abc123', 'content': encoded}
+        assert method == 'PUT'
+        assert payload is not None
+        assert payload['message'] == 'DOCS | Update repository README section'
+        decoded_new = base64.b64decode(payload['content']).decode('utf-8')
+        assert 'fresh-html' in decoded_new
+        return {'commit': {'sha': 'def456'}}
+
+    monkeypatch.setattr(github, 'github_request', fake_request)
+    assert github.update_remote_repo_readme(
+        'briliov',
+        'demo-repo',
+        'fresh-html',
+        '<!-- S:START -->',
+        '<!-- S:END -->',
+    )
+
+
+def test_main_runs_registered_task_and_outputs_json(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify CLI dispatches registered task and prints JSON report."""
+
+    def dummy_task(*, dry_run: bool = False) -> reporter.TaskResult:
+        return reporter.build_task_result(
+            'dummy',
+            items_processed=3,
+            targets_updated=['README.md'],
+            dry_run=dry_run,
+        )
+
+    monkeypatch.setattr(cli_main, 'TASKS', {'dummy': dummy_task})
+    monkeypatch.setattr(
+        sys,
+        'argv',
+        ['profile-sync', '--task', 'dummy', '--dry-run', '--json-report'],
+    )
+
+    cli_main.main()
+    data = json.loads(capsys.readouterr().out)
+    assert data[0]['task'] == 'dummy'
+    assert data[0]['status'] == 'dry_run'
+    assert data[0]['items_processed'] == 3
+
+
+def test_main_handles_task_exception_and_exits_nonzero(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify failing task produces failed status and exits with code 1."""
+
+    def broken_task(*, dry_run: bool = False) -> reporter.TaskResult:
+        raise RuntimeError('boom')
+
+    monkeypatch.setattr(cli_main, 'TASKS', {'broken': broken_task})
+    monkeypatch.setattr(sys, 'argv', ['profile-sync', '--json-report'])
+
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main.main()
+
+    assert exc_info.value.code == 1
+    data = json.loads(capsys.readouterr().out)
+    assert data[0]['status'] == 'failed'
+    assert 'boom' in data[0]['details']['error']

@@ -6,6 +6,12 @@ import argparse
 import logging
 import sys
 
+from core.constants import REPO_ROOT
+
+_BUILDERS_DIR = str(REPO_ROOT / 'builders')
+if _BUILDERS_DIR not in sys.path:
+    sys.path.insert(0, _BUILDERS_DIR)
+
 from core.tasks import TASKS
 from core.utils.reporter import TaskResult, print_execution_summary
 

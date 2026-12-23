@@ -4,9 +4,9 @@ import logging
 import urllib.error
 import urllib.request
 
-from profile_sync.config import SIMPLE_ICONS_URL
-from profile_sync.providers.base import IconProvider, IconResult
-from profile_sync.svg_builder import colorize_svg
+from badges.config import SIMPLE_ICONS_URL
+from badges.providers.base import IconProvider, IconResult
+from badges.svg_builder import colorize_svg
 
 logger = logging.getLogger(__name__)
 

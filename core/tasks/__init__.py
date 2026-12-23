@@ -1,11 +1,20 @@
-"""Isolated synchronization task registry."""
+"""Isolated synchronization task registry and execution contract."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import Protocol
 
+from core.tasks import stack
 from core.utils.reporter import TaskResult
 
-TaskRunner = Callable[..., TaskResult]
 
-TASKS: dict[str, TaskRunner] = {}
+class TaskProtocol(Protocol):
+    """Strict interface contract every synchronization task must satisfy."""
+
+    def __call__(self, *, dry_run: bool = False) -> TaskResult:
+        """Execute task logic and return standardized TaskResult feedback."""
+
+
+TASKS: dict[str, TaskProtocol] = {
+    'stack': stack.run,
+}
