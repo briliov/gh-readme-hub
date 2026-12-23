@@ -9,9 +9,9 @@ from collections import Counter, defaultdict
 from typing import Any
 
 import yaml
+from badges.providers import build_pipeline, resolve_icon_info
+from badges.svg_builder import create_svg_badge
 
-from builders.badges.providers import build_pipeline, resolve_icon_info
-from builders.badges.svg_builder import create_svg_badge
 from core.constants import (
     BADGES_DIR,
     GITHUB_WEB_URL,
@@ -30,16 +30,12 @@ from core.utils.reporter import (
     TaskResult,
     build_task_result,
     print_stack_report,
-    update_local_readme,
 )
 
 logger = logging.getLogger(__name__)
 
-
 def load_stack_config() -> tuple[
-    set[str],
-    dict[str, str],
-    dict[str, list[str]],
+    set[str], dict[str, str], dict[str, list[str]],
 ]:
     """Load ignore list, label aliases, and topic groups from stack.yml."""
     if not STACK_CONFIG_PATH.is_file():
@@ -55,7 +51,6 @@ def load_stack_config() -> tuple[
     }
     return ignore, aliases, groups
 
-
 def format_grouped_html(
     topics: list[str],
     valid_topics: dict[str, str],
@@ -64,7 +59,9 @@ def format_grouped_html(
     base_asset_prefix: str,
 ) -> str:
     """Format compact HTML badge links grouped by stack.yml categories."""
-    fallback_group = list(groups.keys())[-1] if groups else 'Tools & Ecosystem'
+    fallback_group = (
+        list(groups.keys())[-1] if groups else 'Tools & Ecosystem'
+    )
     rendered_items: dict[str, str] = {}
 
     for topic in topics:
@@ -105,9 +102,8 @@ def format_grouped_html(
 
     return '\n'.join(sections)
 
-
 def run(*, dry_run: bool = False) -> TaskResult:
-    """Generate SVG badges and inject tech stack blocks into README files."""
+    """Generate SVG badges and inject tech stack blocks into remote READMEs."""
     username = get_username()
     brand_colors = fetch_brand_colors()
     topic_repos, repo_topics = collect_topics_data(username)
@@ -142,19 +138,12 @@ def run(*, dry_run: bool = False) -> TaskResult:
         label = aliases.get(low_topic, topic.replace('-', ' ')).upper()
         if not dry_run:
             create_svg_badge(
-                topic,
-                icon_res.data_uri,
-                icon_res.color,
-                display_label=label,
+                topic, icon_res.data_uri, icon_res.color, display_label=label,
             )
         valid_topics[low_topic] = label
 
         logger.info(
-            '[%d/%d] %-22s -> OK | %s',
-            idx,
-            total,
-            topic,
-            icon_res.provider,
+            '[%d/%d] %-22s -> OK | %s', idx, total, topic, icon_res.provider,
         )
         matched_records.append(
             {
@@ -169,22 +158,25 @@ def run(*, dry_run: bool = False) -> TaskResult:
     print_stack_report(username, matched_records, missing_icons)
 
     updated_targets: list[str] = []
+    raw_base = f'{RAW_GITHUB_URL}/{username}/gh-readme-hub/master/'
+
     profile_html = format_grouped_html(
         list(topic_repos.keys()),
         valid_topics,
         username,
         groups,
-        base_asset_prefix='./',
+        base_asset_prefix=raw_base,
     )
-    if update_local_readme(
+    if profile_html and update_remote_repo_readme(
+        username,
+        username,
         profile_html,
         STACK_START_MARKER,
         STACK_END_MARKER,
         dry_run=dry_run,
     ):
-        updated_targets.append('README.md')
+        updated_targets.append(f'{username}/README.md')
 
-    raw_base = f'{RAW_GITHUB_URL}/{username}/gh-readme-hub/master/'
     for repo_name, topics in repo_topics.items():
         if repo_name == 'gh-readme-hub':
             continue
