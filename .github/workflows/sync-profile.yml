@@ -74,33 +74,41 @@ jobs:
         id: run_sync
         continue-on-error: true
         env:
-          GITHUB_TOKEN: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
-          TASK_INPUT: ${{ github.event.inputs.task }}
-          DRY_RUN_INPUT: ${{ github.event.inputs.dry_run }}
+          GITHUB_TOKEN: \${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          TASK_INPUT: \${{ inputs.task }}
+          DRY_RUN_INPUT: \${{ inputs.dry_run }}
         run: |
-          ARGS="--json-report"
+          set -x
           if [ -n "\(TASK_INPUT" ] && [ "\)TASK_INPUT" != "all" ]; then
-            ARGS="$ARGS --task $TASK_INPUT"
+            if [ "\$DRY_RUN_INPUT" = "true" ]; then
+              PYTHONPATH=. python -m core --task "\$TASK_INPUT" --dry-run --json-report > sync_report.json
+            else
+              PYTHONPATH=. python -m core --task "\$TASK_INPUT" --json-report > sync_report.json
+            fi
+          else
+            if [ "\$DRY_RUN_INPUT" = "true" ]; then
+              PYTHONPATH=. python -m core --dry-run --json-report > sync_report.json
+            else
+              PYTHONPATH=. python -m core --json-report > sync_report.json
+            fi
           fi
-          if [ "$DRY_RUN_INPUT" = "true" ]; then
-            ARGS="$ARGS --dry-run"
-          fi
-          PYTHONPATH=. python -m core $ARGS > sync_report.json
 
       - name: Render readable Job Summary & Tracebacks
         if: always()
         run: |
           python - <<'PY'
           import json
+          import os
           from pathlib import Path
 
-          summary_path = Path('sync_report.json')
+          summary_file = os.environ.get('GITHUB_STEP_SUMMARY')
+          report_path = Path('sync_report.json')
           lines = ['## Profile Hub Execution Report', '']
 
-          if not summary_path.is_file() or not summary_path.read_text(encoding='utf-8').strip():
-              lines.append('> **Error:** Task dispatcher crashed before generating JSON report. Check step logs above.')
+          if not report_path.is_file() or not report_path.read_text(encoding='utf-8').strip():
+              lines.append('> **Error:** Task dispatcher exited before generating JSON report. Check `Run profile-sync tasks` step logs above.')
           else:
-              report = json.loads(summary_path.read_text(encoding='utf-8'))
+              report = json.loads(report_path.read_text(encoding='utf-8'))
               lines.append('| Task | Status | Processed | Updated Targets |')
               lines.append('| :--- | :--- | :---: | :--- |')
               for item in report:
@@ -125,8 +133,9 @@ jobs:
               lines.append('```')
               lines.append('</details>')
 
-          with open('$GITHUB_STEP_SUMMARY', 'a', encoding='utf-8') as f:
-              f.write('\n'.join(lines) + '\n')
+          if summary_file:
+              with open(summary_file, 'a', encoding='utf-8') as f:
+                  f.write('\n'.join(lines) + '\n')
           PY
           rm -f sync_report.json
 
@@ -135,7 +144,7 @@ jobs:
         run: exit 1
 
       - name: Commit and push updated assets and README
-        if: github.event.inputs.dry_run != 'true'
+        if: inputs.dry_run != true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@github.com"
