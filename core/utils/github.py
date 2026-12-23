@@ -12,14 +12,14 @@ from typing import Any
 import urllib.error
 import urllib.request
 
-from sync.constants import (
+from core.constants import (
     DEVICON_META_URL,
     GITHUB_API_URL,
     RAW_GITHUB_URL,
     REPO_ROOT,
     TOKEN,
 )
-from sync.utils.injector import inject_block
+from core.utils.injector import inject_block
 
 logger = logging.getLogger(__name__)
 

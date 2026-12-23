@@ -9,8 +9,8 @@ import logging
 import sys
 from typing import Any
 
-from sync.constants import GITHUB_WEB_URL, PROVIDER_ORDER, README_PATH
-from sync.utils.injector import inject_block
+from core.constants import GITHUB_WEB_URL, PROVIDER_ORDER, README_PATH
+from core.utils.injector import inject_block
 
 logger = logging.getLogger(__name__)
 

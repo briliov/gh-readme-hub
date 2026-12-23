@@ -6,8 +6,8 @@ import argparse
 import logging
 import sys
 
-from sync.tasks import TASKS
-from sync.utils.reporter import TaskResult, print_execution_summary
+from core.tasks import TASKS
+from core.utils.reporter import TaskResult, print_execution_summary
 
 logging.basicConfig(
     level=logging.INFO,
@@ -46,7 +46,7 @@ def main() -> None:
     """Dispatch selected synchronization tasks and emit structured feedback."""
     args = parse_args()
     if not TASKS:
-        logger.warning('No synchronization tasks registered in sync.tasks.')
+        logger.warning('No synchronization tasks registered in core.tasks.')
         print_execution_summary([], as_json=args.json_report)
         return
 

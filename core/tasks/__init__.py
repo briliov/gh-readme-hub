@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from sync.utils.reporter import TaskResult
+from core.utils.reporter import TaskResult
 
 TaskRunner = Callable[..., TaskResult]
 
