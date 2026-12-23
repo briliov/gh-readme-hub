@@ -34,6 +34,8 @@ from core.utils.reporter import (
 
 logger = logging.getLogger(__name__)
 
+UNSORTED_GROUP_NAME: str = 'Unsorted'
+
 def load_stack_config() -> tuple[
     set[str], dict[str, str], dict[str, list[str]],
 ]:
@@ -46,10 +48,107 @@ def load_stack_config() -> tuple[
         str(k).lower(): str(v) for k, v in (raw.get('aliases') or {}).items()
     }
     groups = {
-        str(g): [str(t).lower() for t in items]
+        str(g): [str(t).lower() for t in (items or [])]
         for g, items in (raw.get('groups') or {}).items()
     }
     return ignore, aliases, groups
+
+def format_stack_yaml(payload: dict[str, Any]) -> str:
+    """Render stack.yml with clean spacing, indentation, and grouped URLs."""
+    lines: list[str] = []
+
+    # 1. ignore
+    lines.append('ignore:')
+    for item in payload.get('ignore') or []:
+        lines.append(f'  - {item}')
+
+    # 2. aliases
+    lines.extend(['', 'aliases:'])
+    aliases = payload.get('aliases') or {}
+    if aliases:
+        for key, val in aliases.items():
+            lines.append(f'  {key}: {val}')
+    else:
+        lines.append('  {}')
+
+    # 3. groups
+    lines.extend(['', 'groups:'])
+    for grp, items in (payload.get('groups') or {}).items():
+        if grp == UNSORTED_GROUP_NAME:
+            lines.append('')
+        lines.append(f'  {grp}:')
+        if items:
+            for item in items:
+                lines.append(f'    - {item}')
+        else:
+            lines.append('    []')
+
+    # 4. unresolved (grouped by full repository URL)
+    lines.extend(['', 'unresolved:'])
+    unresolved = payload.get('unresolved') or {}
+    if unresolved:
+        for idx, (repo_url, topics) in enumerate(unresolved.items()):
+            if idx > 0:
+                lines.append('')
+            lines.append(f'  {repo_url}:')
+            for topic in topics:
+                lines.append(f'    - {topic}')
+    else:
+        lines.append('  {}')
+
+    return '
+'.join(lines) + '
+'
+
+def sync_stack_config(
+    username: str,
+    ignore: set[str],
+    aliases: dict[str, str],
+    groups: dict[str, list[str]],
+    valid_topics: dict[str, str],
+    missing_icons: dict[str, list[str]],
+) -> list[str]:
+    """Persist updated Unsorted group and repo-grouped unresolved topics."""
+    categorized: set[str] = set()
+    updated_groups: dict[str, list[str]] = {}
+
+    for grp, items in groups.items():
+        if grp == UNSORTED_GROUP_NAME:
+            continue
+        updated_groups[grp] = list(items)
+        categorized.update(items)
+
+    unsorted_topics = sorted(
+        topic for topic in valid_topics if topic not in categorized
+    )
+    updated_groups[UNSORTED_GROUP_NAME] = unsorted_topics
+
+    repo_to_missing: dict[str, list[str]] = defaultdict(list)
+    for topic, repos in missing_icons.items():
+        for repo in repos:
+            repo_to_missing[repo].append(topic)
+
+    unresolved_by_url = {
+        f'{GITHUB_WEB_URL}/{username}/{repo}': sorted(topics)
+        for repo, topics in sorted(repo_to_missing.items())
+    }
+
+    payload: dict[str, Any] = {
+        'ignore': sorted(ignore),
+        'aliases': dict(sorted(aliases.items())),
+        'groups': updated_groups,
+        'unresolved': unresolved_by_url,
+    }
+
+    STACK_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    STACK_CONFIG_PATH.write_text(format_stack_yaml(payload), encoding='utf-8')
+    logger.info(
+        'Updated %s (unsorted=%d, unresolved_repos=%d).',
+        STACK_CONFIG_PATH.name,
+        len(unsorted_topics),
+        len(unresolved_by_url),
+    )
+    return unsorted_topics
 
 def format_grouped_html(
     topics: list[str],
@@ -58,10 +157,7 @@ def format_grouped_html(
     groups: dict[str, list[str]],
     base_asset_prefix: str,
 ) -> str:
-    """Format compact HTML badge links grouped by stack.yml categories."""
-    fallback_group = (
-        list(groups.keys())[-1] if groups else 'Tools & Ecosystem'
-    )
+    """Format compact HTML badge table grouped by stack.yml categories."""
     rendered_items: dict[str, str] = {}
 
     for topic in topics:
@@ -81,16 +177,17 @@ def format_grouped_html(
 
     grouped_blocks: dict[str, list[str]] = defaultdict(list)
     for grp, ordered_topics in groups.items():
+        if grp == UNSORTED_GROUP_NAME:
+            continue
         for t in ordered_topics:
             if t in rendered_items:
                 grouped_blocks[grp].append(rendered_items.pop(t))
 
     for t in sorted(rendered_items.keys()):
-        grouped_blocks[fallback_group].append(rendered_items[t])
+        grouped_blocks[UNSORTED_GROUP_NAME].append(rendered_items[t])
 
-    ordered_groups = list(groups.keys())
-    if fallback_group not in ordered_groups:
-        ordered_groups.append(fallback_group)
+    ordered_groups = [g for g in groups if g != UNSORTED_GROUP_NAME]
+    ordered_groups.append(UNSORTED_GROUP_NAME)
 
     rows: list[str] = []
     for grp in ordered_groups:
@@ -111,7 +208,7 @@ def format_grouped_html(
     return '<table>\n' + '\n'.join(rows) + '\n</table>'
 
 def run(*, dry_run: bool = False) -> TaskResult:
-    """Generate SVG badges and inject tech stack blocks into remote READMEs."""
+    """Generate SVG badges, sync stack.yml, and inject remote READMEs."""
     username = get_username()
     brand_colors = fetch_brand_colors()
     topic_repos, repo_topics = collect_topics_data(username)
@@ -166,6 +263,22 @@ def run(*, dry_run: bool = False) -> TaskResult:
     print_stack_report(username, matched_records, missing_icons)
 
     updated_targets: list[str] = []
+    if dry_run:
+        categorized = {
+            t
+            for g, items in groups.items()
+            if g != UNSORTED_GROUP_NAME
+            for t in items
+        }
+        unsorted_topics = sorted(
+            t for t in valid_topics if t not in categorized
+        )
+    else:
+        unsorted_topics = sync_stack_config(
+            username, ignore, aliases, groups, valid_topics, missing_icons,
+        )
+        updated_targets.append(f'configs/{STACK_CONFIG_PATH.name}')
+
     raw_base = f'{RAW_GITHUB_URL}/{username}/gh-readme-hub/master/'
 
     profile_html = format_grouped_html(
@@ -214,6 +327,7 @@ def run(*, dry_run: bool = False) -> TaskResult:
         details={
             'badges_generated': len(valid_topics),
             'ignored_count': ignored_count,
+            'unsorted_topics': unsorted_topics,
             'missing_icons': sorted(missing_icons.keys()),
             'providers': provider_counts,
         },

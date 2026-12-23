@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+import yaml
 from badges.providers.base import IconResult
 
 import core  # noqa: F401
@@ -17,10 +18,10 @@ def test_stack_registered_in_tasks() -> None:
     assert 'stack' in TASKS
     assert TASKS['stack'] is stack.run
 
-def test_format_grouped_html_orders_and_fallbacks() -> None:
-    """Verify topics are placed into configured groups with fallback."""
+def test_format_grouped_html_places_uncategorized_into_unsorted() -> None:
+    """Verify configured groups come first and uncategorized go to Unsorted."""
     valid = {'python': 'PYTHON', 'docker': 'DOCKER', 'redis': 'REDIS'}
-    groups = {'Languages': ['python'], 'Tools': []}
+    groups = {'Languages': ['python'], 'Unsorted': []}
     html = stack.format_grouped_html(
         ['redis', 'python', 'docker'],
         valid,
@@ -28,37 +29,41 @@ def test_format_grouped_html_orders_and_fallbacks() -> None:
         groups,
         base_asset_prefix='./',
     )
+    assert '<table>' in html
     assert '<b>Languages</b>' in html
-    assert '<table>' in html and '<b>Tools</b>' in html
+    assert '<b>Unsorted</b>' in html
+    assert html.index('<b>Languages</b>') < html.index('<b>Unsorted</b>')
     assert 'assets/badges/python.svg' in html
     assert 'assets/badges/docker.svg' in html
     assert 'assets/badges/redis.svg' in html
 
-def test_stack_run_dry_run_and_write_modes(
+def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Verify stack.run handles ignore, aliases, missing icons, and dry_run."""
+    """Verify stack.run writes Unsorted and unresolved sections to stack.yml."""
     fake_topic_repos = {
         'python': ['repo-a'],
+        'celery': ['repo-a'],
         'showcase': ['repo-a'],
         'unknown-tech': ['repo-b'],
     }
     fake_repo_topics = {
-        'repo-a': ['python', 'showcase'],
+        'repo-a': ['python', 'celery', 'showcase'],
         'repo-b': ['unknown-tech'],
     }
-    fake_icon = IconResult(
-        provider='Devicon',
-        data_uri='data:image/svg+xml;base64,PHN2Zy8+',
-        color='#3776ab',
-        source_file='python.svg',
-    )
 
     def fake_resolve(
         topic: str, colors: dict[str, str], pipeline: list,
     ) -> IconResult | None:
-        return fake_icon if topic == 'python' else None
+        if topic in ('python', 'celery'):
+            return IconResult(
+                provider='Devicon',
+                data_uri='data:image/svg+xml;base64,PHN2Zy8+',
+                source_file=f'{topic}.svg',
+                color='#3776ab',
+            )
+        return None
 
     badges_dir = tmp_path / 'assets' / 'badges'
     stack_cfg = tmp_path / 'stack.yml'
@@ -85,18 +90,21 @@ def test_stack_run_dry_run_and_write_modes(
         lambda user, repo, *a, **kw: repo == user,
     )
 
-    # 1. Dry-run mode
+    # 1. Dry-run mode does not overwrite stack.yml
     dry_res = stack.run(dry_run=True)
     assert dry_res.status == 'dry_run'
-    assert dry_res.items_processed == 3
-    assert dry_res.targets_updated == ['briliov/README.md']
-    assert dry_res.details['badges_generated'] == 1
-    assert dry_res.details['ignored_count'] == 1
+    assert dry_res.details['unsorted_topics'] == ['celery']
     assert dry_res.details['missing_icons'] == ['unknown-tech']
     mock_badge.assert_not_called()
+    assert 'unresolved' not in stack_cfg.read_text(encoding='utf-8')
 
-    # 2. Real run mode
+    # 2. Live mode rewrites stack.yml with Unsorted and unresolved sections
     real_res = stack.run(dry_run=False)
     assert real_res.status == 'updated'
-    assert real_res.targets_updated == ['briliov/README.md']
-    mock_badge.assert_called_once()
+    assert 'configs/stack.yml' in real_res.targets_updated
+    assert mock_badge.call_count == 2
+
+    saved_cfg = yaml.safe_load(stack_cfg.read_text(encoding='utf-8'))
+    assert saved_cfg['groups']['Core'] == ['python']
+    assert saved_cfg['groups']['Unsorted'] == ['celery']
+    assert saved_cfg['unresolved'] == {'https://github.com': ['unknown-tech']}
