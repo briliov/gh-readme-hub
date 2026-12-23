@@ -78,7 +78,6 @@ jobs:
           TASK_INPUT: \${{ inputs.task }}
           DRY_RUN_INPUT: \${{ inputs.dry_run }}
         run: |
-          set -x
           if [ -n "\(TASK_INPUT" ] && [ "\)TASK_INPUT" != "all" ]; then
             if [ "\$DRY_RUN_INPUT" = "true" ]; then
               PYTHONPATH=. python -m core --task "\$TASK_INPUT" --dry-run --json-report > sync_report.json
