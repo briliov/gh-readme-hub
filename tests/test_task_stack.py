@@ -28,8 +28,8 @@ def test_format_grouped_html_orders_and_fallbacks() -> None:
         groups,
         base_asset_prefix='./',
     )
-    assert '<h4>Languages</h4>' in html
-    assert '<h4>Tools</h4>' in html
+    assert '<b>Languages</b>' in html
+    assert '<table>' in html and '<b>Tools</b>' in html
     assert 'assets/badges/python.svg' in html
     assert 'assets/badges/docker.svg' in html
     assert 'assets/badges/redis.svg' in html

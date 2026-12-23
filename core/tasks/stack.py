@@ -92,15 +92,23 @@ def format_grouped_html(
     if fallback_group not in ordered_groups:
         ordered_groups.append(fallback_group)
 
-    sections: list[str] = []
+    rows: list[str] = []
     for grp in ordered_groups:
         items = grouped_blocks.get(grp)
         if not items:
             continue
-        badges_line = '\n'.join(f'  {item}' for item in items)
-        sections.append(f'<h4>{grp}</h4>\n<p>\n{badges_line}\n</p>')
+        badges_line = '\n'.join(f'      {item}' for item in items)
+        rows.append(
+            f'  <tr>\n'
+            f'    <td width="220"><b>{grp}</b></td>\n'
+            f'    <td>\n{badges_line}\n    </td>\n'
+            f'  </tr>',
+        )
 
-    return '\n'.join(sections)
+    if not rows:
+        return ''
+
+    return '<table>\n' + '\n'.join(rows) + '\n</table>'
 
 def run(*, dry_run: bool = False) -> TaskResult:
     """Generate SVG badges and inject tech stack blocks into remote READMEs."""
