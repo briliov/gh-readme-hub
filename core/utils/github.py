@@ -55,8 +55,12 @@ def github_request(
         headers['Content-Type'] = 'application/json'
 
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=20) as response:
-        return json.loads(response.read().decode('utf-8'))
+    try:
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return json.loads(response.read().decode('utf-8'))
+    except urllib.error.HTTPError as exc:
+        logger.error('GitHub HTTP %d on %s %s', exc.code, method, url)
+        raise
 
 
 def fetch_user_repositories(username: str) -> list[dict[str, Any]]:
