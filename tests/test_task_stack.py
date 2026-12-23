@@ -3,19 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
-import sys
 from unittest.mock import MagicMock
 
 import pytest
-
-from core.constants import REPO_ROOT
-
-_BUILDERS_DIR = str(REPO_ROOT / 'builders')
-if _BUILDERS_DIR not in sys.path:
-    sys.path.insert(0, _BUILDERS_DIR)
-
 from badges.providers.base import IconResult
 
+import core  # noqa: F401
 from core.tasks import TASKS, stack
 
 
@@ -77,7 +70,8 @@ def test_stack_run_dry_run_and_write_modes(
     badges_dir = tmp_path / 'assets' / 'badges'
     stack_cfg = tmp_path / 'stack.yml'
     stack_cfg.write_text(
-        'ignore:\n  - showcase\naliases:\n  python: Python 3\ngroups:\n  Core:\n    - python\n',
+        'ignore:\n  - showcase\naliases:\n  python: Python 3\n'
+        'groups:\n  Core:\n    - python\n',
         encoding='utf-8',
     )
 

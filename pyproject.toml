@@ -18,3 +18,13 @@ profile-sync = "core.__main__:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["core*"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = false

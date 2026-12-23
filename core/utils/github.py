@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import base64
-from collections import defaultdict
 import json
 import logging
 import os
 import re
-from typing import Any
 import urllib.error
 import urllib.request
+from collections import defaultdict
+from typing import Any
 
 from core.constants import (
     DEVICON_META_URL,

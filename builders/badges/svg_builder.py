@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import base64
 import colorsys
-from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 from badges.config import BADGES_DIR, SVG_NS
 
@@ -18,13 +18,13 @@ def adjust_universal_color(hex_str: str) -> str:
         return '#7d8590'
 
     r, g, b = (int(clean_hex[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
-    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    h, lum, s = colorsys.rgb_to_hls(r, g, b)
 
     if s < 0.15:
         return '#7d8590'
 
-    l = max(0.42, min(0.54, l))
-    nr, ng, nb = colorsys.hls_to_rgb(h, l, s)
+    lum = max(0.42, min(0.54, lum))
+    nr, ng, nb = colorsys.hls_to_rgb(h, lum, s)
     return f'#{int(nr * 255):02x}{int(ng * 255):02x}{int(nb * 255):02x}'
 
 
@@ -42,7 +42,9 @@ def colorize_svg(svg_bytes: bytes, hex_color: str) -> str:
                 del elem.attrib['style']
             tag_name = elem.tag.split('}')[-1]
             fill_val = elem.attrib.get('fill', '').lower()
-            if fill_val not in ('none', 'transparent') and (fill_val or tag_name in shapes):
+            if fill_val not in ('none', 'transparent') and (
+                fill_val or tag_name in shapes
+            ):
                 elem.set('fill', hex_color)
             stroke_val = elem.attrib.get('stroke', '').lower()
             if stroke_val and stroke_val not in ('none', 'transparent'):
@@ -89,7 +91,10 @@ def _inline_svg_icon(data_uri: str, raw_color: str) -> str:
         inner_parts.append(raw_child)
 
     inner_xml = ''.join(inner_parts)
-    return f'<svg x="12" y="7.5" width="15" height="15" viewBox="{vb}">{inner_xml}</svg>'
+    return (
+        f'<svg x="12" y="7.5" width="15" height="15" '
+        f'viewBox="{vb}">{inner_xml}</svg>'
+    )
 
 
 def create_svg_badge(
@@ -108,13 +113,21 @@ def create_svg_badge(
 
     inline_icon = _inline_svg_icon(icon_data, raw_color)
     lines = [
-        f'<svg xmlns="{SVG_NS}" width="{total_width}" height="30" role="img" aria-label="{label}">',
+        (
+            f'<svg xmlns="{SVG_NS}" width="{total_width}" height="30" '
+            f'role="img" aria-label="{label}">'
+        ),
         (f'  <rect x="0.5" y="0.5" width="{total_width - 1}" height="29" rx="6" '
-        f'fill="#8b949e" fill-opacity="0.14" stroke="#8b949e" stroke-opacity="0.32" stroke-width="1" />'),
+        f'fill="#8b949e" fill-opacity="0.14" '
+            f'stroke="#8b949e" stroke-opacity="0.32" stroke-width="1" />'
+        ),
         f'  {inline_icon}',
         (f'  <text x="{text_x:.1f}" y="19" fill="#7d8590" '
-        f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" '
-        f'font-size="11" font-weight="800" text-anchor="middle" letter-spacing="1.5">{label}</text>'),
+        f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,'
+            f'Helvetica,Arial,sans-serif" '
+        f'font-size="11" font-weight="800" '
+            f'text-anchor="middle" letter-spacing="1.5">{label}</text>'
+        ),
         '</svg>',
     ]
     badge_path = BADGES_DIR / f'{topic}.svg'

@@ -7,12 +7,7 @@ import logging
 import sys
 import traceback
 
-from core.constants import REPO_ROOT
-
-_BUILDERS_DIR = str(REPO_ROOT / 'builders')
-if _BUILDERS_DIR not in sys.path:
-    sys.path.insert(0, _BUILDERS_DIR)
-
+import core  # noqa: F401
 from core.tasks import TASKS, TaskProtocol
 from core.utils.reporter import TaskResult, print_execution_summary
 
@@ -58,7 +53,7 @@ def run_single_task(
     logger.info('=== [TASK: %s] START (%s) ===', task_name, mode_label)
     try:
         result = runner(dry_run=dry_run)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         tb_str = traceback.format_exc()
         logger.error('=== [TASK: %s] FAILED: %s ===\n%s', task_name, exc, tb_str)
         return TaskResult(
