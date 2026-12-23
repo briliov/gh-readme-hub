@@ -54,15 +54,13 @@ def load_stack_config() -> tuple[
     return ignore, aliases, groups
 
 def format_stack_yaml(payload: dict[str, Any]) -> str:
-    """Render stack.yml with clean spacing, indentation, and grouped URLs."""
+    """Render stack.yml with blank lines between sections, groups, and repos."""
     lines: list[str] = []
 
-    # 1. ignore
     lines.append('ignore:')
     for item in payload.get('ignore') or []:
         lines.append(f'  - {item}')
 
-    # 2. aliases
     lines.extend(['', 'aliases:'])
     aliases = payload.get('aliases') or {}
     if aliases:
@@ -71,10 +69,9 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
     else:
         lines.append('  {}')
 
-    # 3. groups
     lines.extend(['', 'groups:'])
-    for grp, items in (payload.get('groups') or {}).items():
-        if grp == UNSORTED_GROUP_NAME:
+    for idx, (grp, items) in enumerate((payload.get('groups') or {}).items()):
+        if idx > 0:
             lines.append('')
         lines.append(f'  {grp}:')
         if items:
@@ -83,7 +80,6 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
         else:
             lines.append('    []')
 
-    # 4. unresolved (grouped by full repository URL)
     lines.extend(['', 'unresolved:'])
     unresolved = payload.get('unresolved') or {}
     if unresolved:

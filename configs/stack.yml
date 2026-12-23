@@ -1,8 +1,10 @@
 ignore:
   - cli
   - html
+
 aliases:
   djangorest: DRF
+
 groups:
   Backend:
     - python
@@ -13,25 +15,30 @@ groups:
     - pydantic
     - pytest
     - pythonanywhere
+
   Frontend:
     - nodejs
     - html5
     - css
     - bootstrap
+
   Databases:
     - postgresql
     - sql
     - sqlite
     - sqlalchemy
+
   API & Docs:
     - jwt
     - swagger
     - openapi
     - postman
+
   DevOps:
     - nginx
     - docker
     - github-actions
+
   Tools & Ecosystem:
     - ruff
     - markdown
@@ -39,84 +46,82 @@ groups:
     - git
     - telegram
     - vk
+
   Unsorted:
     - fastapi
     - oauth2
     - pandas
     - react
+
 unresolved:
-  alembic:
-    - practicum-room-reservation
-  async:
-    - practicum-room-reservation
-  beautifulsoup:
-    - practicum-parser-yap
-    - practicum-training-parsing
-  disnake:
-    - discord-embed-generator
-    - discord-private-channels
-  disnake-bots:
-    - discord-embed-generator
-    - discord-private-channels
-  disnake-py:
-    - discord-embed-generator
-  disnake-slash-command:
-    - discord-embed-generator
-    - discord-private-channels
-  flake8:
-    - practicum-django-rest-api-foodgram
-    - practicum-django-rest-api-yamdb
-    - practicum-django-testing
-    - practicum-parser-yap
-    - practicum-training-parsing
-  httpx:
-    - practicum-yandex-disk-api-uploader
-  lxml:
-    - practicum-parser-yap
-  openpyxl:
-    - practicum-pandas-xlsx
-  parser:
-    - practicum-parser-yap
-    - practicum-training-parsing
-  pep:
-    - practicum-training-parsing
-  pep8:
-    - practicum-parser-yap
-  pygame:
-    - practicum-pygame-the-snake
-  python-dotenv:
-    - practicum-yandex-disk-api-uploader
-  python3:
-    - practicum-room-reservation
-    - practicum-yandex-disk-api-uploader
-  redoc:
-    - practicum-django-rest-api-yamdb
-  redocly:
-    - practicum-django-rest-api-foodgram
-    - practicum-django-rest-api-yatube
-  requests:
-    - practicum-parser-yap
-    - practicum-training-parsing
-  rest-api:
-    - practicum-room-reservation
-    - practicum-yandex-disk-api-uploader
-  rich-text-editor:
-    - practicum-django-rest-api-yamdb
-  scraping:
-    - practicum-parser-yap
-    - practicum-training-parsing
-  sqlite3:
-    - practicum-room-reservation
-  telebot:
-    - practicum-telebot-kitty
-  unittest:
-    - practicum-django-testing
-  xlsx:
-    - practicum-pandas-xlsx
-  xlsxwriter:
-    - practicum-pandas-xlsx
-    - practicum-room-reservation
-    - practicum-yandex-disk-api-uploader
-  yandex-disk-api:
-    - practicum-room-reservation
-    - practicum-yandex-disk-api-uploader
+  https://github.com/briliov/discord-embed-generator:
+    - disnake
+    - disnake-bots
+    - disnake-py
+    - disnake-slash-command
+
+  https://github.com/briliov/discord-private-channels:
+    - disnake
+    - disnake-bots
+    - disnake-slash-command
+
+  https://github.com/briliov/practicum-django-rest-api-foodgram:
+    - flake8
+    - redocly
+
+  https://github.com/briliov/practicum-django-rest-api-yamdb:
+    - flake8
+    - redoc
+    - rich-text-editor
+
+  https://github.com/briliov/practicum-django-rest-api-yatube:
+    - redocly
+
+  https://github.com/briliov/practicum-django-testing:
+    - flake8
+    - unittest
+
+  https://github.com/briliov/practicum-pandas-xlsx:
+    - openpyxl
+    - xlsx
+    - xlsxwriter
+
+  https://github.com/briliov/practicum-parser-yap:
+    - beautifulsoup
+    - flake8
+    - lxml
+    - parser
+    - pep8
+    - requests
+    - scraping
+
+  https://github.com/briliov/practicum-pygame-the-snake:
+    - pygame
+
+  https://github.com/briliov/practicum-room-reservation:
+    - alembic
+    - async
+    - python3
+    - rest-api
+    - sqlite3
+    - xlsxwriter
+    - yandex-disk-api
+
+  https://github.com/briliov/practicum-telebot-kitty:
+    - telebot
+
+  https://github.com/briliov/practicum-training-parsing:
+    - beautifulsoup
+    - flake8
+    - parser
+    - pep
+    - requests
+    - scraping
+
+  https://github.com/briliov/practicum-yandex-disk-api-uploader:
+    - httpx
+    - python-dotenv
+    - python3
+    - rest-api
+    - xlsxwriter
+    - yandex-disk-api
