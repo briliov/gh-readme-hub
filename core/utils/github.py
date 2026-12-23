@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import re
+import subprocess
 import urllib.error
 import urllib.request
 from collections import defaultdict
@@ -32,9 +33,25 @@ _REPOS_CACHE: dict[str, list[dict[str, Any]]] = {}
 
 
 def get_username() -> str:
-    """Resolve target GitHub username from environment or repository folder."""
+    """Resolve target GitHub username from environment or git origin remote."""
     owner = os.getenv('GITHUB_REPOSITORY_OWNER')
-    return owner if owner else REPO_ROOT.name
+    if owner:
+        return owner
+
+    try:
+        remote_url = subprocess.check_output(
+            ['git', 'config', '--get', 'remote.origin.url'],
+            cwd=REPO_ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        match = re.search(r'github\.com[:/]([^/]+)/', remote_url)
+        if match:
+            return match.group(1)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+    return 'briliov'
 
 
 def github_request(
@@ -59,7 +76,7 @@ def github_request(
         with urllib.request.urlopen(req, timeout=20) as response:
             return json.loads(response.read().decode('utf-8'))
     except urllib.error.HTTPError as exc:
-        logger.error('GitHub HTTP %d on %s %s', exc.code, method, url)
+        logger.debug('GitHub HTTP %d on %s %s', exc.code, method, url)
         raise
 
 

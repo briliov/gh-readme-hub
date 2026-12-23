@@ -9,6 +9,10 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from typing import Any
 
+from rich import box
+from rich.console import Console
+from rich.table import Table
+
 from core.constants import GITHUB_WEB_URL, PROVIDER_ORDER, README_PATH
 from core.utils.injector import inject_block
 
@@ -27,38 +31,18 @@ class TaskResult:
 
 
 def format_table(headers: list[str], rows: list[list[Any]]) -> str:
-    """Render a compact Unicode box-drawing table using stdlib only."""
-    str_rows = [[str(cell) for cell in row] for row in rows]
-    col_widths = [len(h) for h in headers]
+    """Render a responsive Unicode table using Rich."""
+    table = Table(box=box.ROUNDED, show_lines=len(rows) > 1 and any(
+        '\n' in str(cell) for row in rows for cell in row
+    ))
+    for header in headers:
+        table.add_column(header, overflow='fold')
+    for row in rows:
+        table.add_row(*(str(cell) for cell in row))
 
-    for row in str_rows:
-        for idx, cell in enumerate(row):
-            for line in cell.splitlines() or ['']:
-                col_widths[idx] = max(col_widths[idx], len(line))
-
-    top = '╭─' + '─┬─'.join('─' * w for w in col_widths) + '─╮'
-    mid = '├─' + '─┼─'.join('─' * w for w in col_widths) + '─┤'
-    bot = '╰─' + '─┴─'.join('─' * w for w in col_widths) + '─╯'
-
-    header_line = (
-        '│ '
-        + ' │ '.join(h.ljust(col_widths[i]) for i, h in enumerate(headers))
-        + ' │'
-    )
-    lines = [top, header_line, mid]
-
-    for row in str_rows:
-        cell_lines = [cell.splitlines() or [''] for cell in row]
-        height = max(len(cl) for cl in cell_lines)
-        for line_idx in range(height):
-            parts = []
-            for col_idx, cl in enumerate(cell_lines):
-                val = cl[line_idx] if line_idx < len(cl) else ''
-                parts.append(val.ljust(col_widths[col_idx]))
-            lines.append('│ ' + ' │ '.join(parts) + ' │')
-
-    lines.append(bot)
-    return '\n'.join(lines)
+    console = Console(record=True, width=100, force_terminal=False)
+    console.print(table)
+    return console.export_text().rstrip()
 
 
 def build_task_result(
