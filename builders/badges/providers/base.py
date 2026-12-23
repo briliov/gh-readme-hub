@@ -12,8 +12,8 @@ class IconResult:
 
     provider: str
     data_uri: str
-    color: str
     source_file: str
+    color: str
 
 
 class IconProvider(ABC):

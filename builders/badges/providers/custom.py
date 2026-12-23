@@ -20,6 +20,9 @@ class CustomProvider(IconProvider):
             target_color = brand_colors.get(clean_name, '#ffffff')
             data_uri = colorize_svg(custom_path.read_bytes(), target_color)
             return IconResult(
-                self.name, data_uri, f'custom_icons/{topic}.svg', target_color,
+                provider=self.name,
+                data_uri=data_uri,
+                color=target_color,
+                source_file=f'custom_icons/{topic}.svg',
             )
         return None

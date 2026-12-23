@@ -40,7 +40,7 @@ KNOWLEDGE_END_MARKER: str = '<!-- KNOWLEDGE:END -->'
 
 GITHUB_WEB_URL: str = 'https://github.com'
 GITHUB_API_URL: str = 'https://' + '.'.join(('api', 'github', 'com'))
-RAW_GITHUB_URL: str = 'https://' + '.'.join(('raw', 'githubusercontent', 'com'))
+RAW_GITHUB_URL: str = 'https://raw.githubusercontent.com'
 
 DEVICON_META_URL: str = f'{RAW_GITHUB_URL}/devicons/devicon/master/devicon.json'
 PROVIDER_ORDER: tuple[str, ...] = ('Custom', 'Devicon', 'SimpleIcons', 'Explore')
