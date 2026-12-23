@@ -16,9 +16,11 @@ groups:
     - pydantic
     - pytest
 
-  APIs & Auth:
+  APIs & Integrations:
     - openapi
     - swagger
+    - telegram
+    - vk
     - jwt
     - oauth2
     - postman
@@ -29,10 +31,8 @@ groups:
     - sqlite
     - sql
 
-  Data & Automation:
+  Data & Scripting:
     - pandas
-    - telegram
-    - vk
     - powershell
 
   DevOps & Cloud:
