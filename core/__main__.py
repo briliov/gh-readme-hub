@@ -18,6 +18,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+
 def parse_args() -> argparse.Namespace:
     """Parse CLI arguments for task selection and output format."""
     parser = argparse.ArgumentParser(
@@ -27,7 +28,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         '--task',
         nargs='+',
-        choices=sorted(TASKS.keys()) if TASKS else None,
+        choices=['all', *sorted(TASKS.keys())] if TASKS else None,
         help='Specific task(s) to execute. Runs all registered tasks if omitted.',
     )
     parser.add_argument(
@@ -41,6 +42,7 @@ def parse_args() -> argparse.Namespace:
         help='Print machine-readable JSON execution summary to stdout.',
     )
     return parser.parse_args()
+
 
 def run_single_task(
     task_name: str,
@@ -56,6 +58,9 @@ def run_single_task(
     except Exception as exc:
         tb_str = traceback.format_exc()
         logger.error('=== [TASK: %s] FAILED: %s ===\n%s', task_name, exc, tb_str)
+        sys.stderr.write(
+            f'::error title=Task [{task_name}] failed::{type(exc).__name__}: {exc}\n',
+        )
         return TaskResult(
             task=task_name,
             status='failed',
@@ -74,6 +79,7 @@ def run_single_task(
     )
     return result
 
+
 def main() -> None:
     """Dispatch selected synchronization tasks and emit structured feedback."""
     args = parse_args()
@@ -82,13 +88,18 @@ def main() -> None:
         print_execution_summary([], as_json=args.json_report)
         return
 
-    selected = args.task if args.task else list(TASKS.keys())
+    selected = (
+        list(TASKS.keys())
+        if not args.task or 'all' in args.task
+        else args.task
+    )
     results: list[TaskResult] = []
     has_failures = False
 
     for task_name in selected:
         if task_name not in TASKS:
             logger.error('=== [TASK: %s] UNKNOWN TASK ===', task_name)
+            sys.stderr.write(f'::error title=Unknown task::{task_name}\n')
             results.append(
                 TaskResult(
                     task=task_name,
@@ -107,6 +118,7 @@ def main() -> None:
     print_execution_summary(results, as_json=args.json_report)
     if has_failures:
         sys.exit(1)
+
 
 if __name__ == '__main__':
     main()
