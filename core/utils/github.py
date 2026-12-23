@@ -76,7 +76,15 @@ def github_request(
         with urllib.request.urlopen(req, timeout=20) as response:
             return json.loads(response.read().decode('utf-8'))
     except urllib.error.HTTPError as exc:
-        logger.debug('GitHub HTTP %d on %s %s', exc.code, method, url)
+        err_body = exc.read().decode('utf-8', errors='replace')
+        logger.debug('GitHub HTTP %d on %s %s: %s', exc.code, method, url, err_body)
+        if exc.code == 403 and method in ('PUT', 'POST', 'DELETE'):
+            logger.error(
+                'HTTP 403 Forbidden on %s %s — check PAT_TOKEN secret permissions: %s',
+                method,
+                url,
+                err_body,
+            )
         raise
 
 
