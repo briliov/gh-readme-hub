@@ -9,21 +9,23 @@ import re
 import urllib.error
 import urllib.request
 
-from profile_sync.config import DEVICON_META_URL, GITHUB_API_URL, REPO_ROOT, TOKEN
+from sync.constants import DEVICON_META_URL, GITHUB_API_URL, REPO_ROOT, TOKEN
 
 logger = logging.getLogger(__name__)
 SIMPLE_ICONS_META_URLS = (
-    '.'.join(('https://raw', 'githubusercontent', 'com/simple-icons/simple-icons/develop/data/simple-icons.json')),
-    '.'.join(('https://raw', 'githubusercontent', 'com/simple-icons/simple-icons/develop/_data/simple-icons.json')),
+    'https://raw.githubusercontent.com/simple-icons/simple-icons/develop/data/simple-icons.json',
+    'https://raw.githubusercontent.com/simple-icons/simple-icons/develop/_data/simple-icons.json',
 )
 
 
 def get_username() -> str:
+    """Resolve target GitHub username from environment or repo directory."""
     owner = os.getenv('GITHUB_REPOSITORY_OWNER')
     return owner if owner else REPO_ROOT.name
 
 
 def github_request(url: str, method: str = 'GET', payload: dict | None = None) -> list | dict:
+    """Execute an authenticated HTTP request against GitHub API."""
     headers = {
         'Accept': 'application/vnd.github+json',
         'User-Agent': 'Profile-Stack-Sync',
@@ -42,6 +44,7 @@ def github_request(url: str, method: str = 'GET', payload: dict | None = None) -
 
 
 def fetch_metadata() -> tuple[dict[str, str], dict[str, str]]:
+    """Fetch brand hex colors from Simple Icons and Devicon metadata."""
     colors: dict[str, str] = {}
     for meta_url in SIMPLE_ICONS_META_URLS:
         try:
@@ -54,7 +57,8 @@ def fetch_metadata() -> tuple[dict[str, str], dict[str, str]]:
                     if slug and len(hex_color) == 6:
                         colors[slug] = f'#{hex_color}'
                 break
-        except Exception:
+        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+            logger.debug('Metadata fetch failed for %s: %s', meta_url, exc)
             continue
 
     try:
@@ -65,7 +69,7 @@ def fetch_metadata() -> tuple[dict[str, str], dict[str, str]]:
                 hex_color = item.get('color', '').lstrip('#')
                 if name and len(hex_color) == 6:
                     colors[name] = f'#{hex_color}'
-    except Exception as exc:
+    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
         logger.warning('Could not fetch devicon.json colors: %s', exc)
 
     return colors, {}

@@ -6,12 +6,12 @@ import re
 
 from tabulate import tabulate
 
-from profile_sync.config import (
-    END_MARKER,
+from sync.constants import (
     GITHUB_WEB_URL,
     PROVIDER_ORDER,
     README_PATH,
-    START_MARKER,
+    STACK_END_MARKER as END_MARKER,
+    STACK_START_MARKER as START_MARKER,
 )
 
 logger = logging.getLogger(__name__)
@@ -22,10 +22,11 @@ def print_console_report(
     matched_records: list[dict],
     missing_icons: dict[str, list[str]],
 ) -> None:
+    """Log a formatted summary table of resolved and missing icons."""
     by_provider: dict[str, list[list]] = defaultdict(list)
     for r in matched_records:
         by_provider[r['provider']].append(
-            [r['topic'], r['source'], r['color'], r['count']]
+            [r['topic'], r['source'], r['color'], r['count']],
         )
 
     idx = 1
@@ -80,6 +81,7 @@ def print_console_report(
 
 
 def update_readme(rendered_block: str) -> None:
+    """Inject rendered HTML block into local README.md."""
     content = README_PATH.read_text(encoding='utf-8')
     pattern = re.compile(
         rf'({re.escape(START_MARKER)})(.*?)({re.escape(END_MARKER)})',
@@ -87,7 +89,7 @@ def update_readme(rendered_block: str) -> None:
     )
     if not pattern.search(content):
         raise ValueError(
-            f'Markers {START_MARKER} and {END_MARKER} not found in {README_PATH}'
+            f'Markers {START_MARKER} and {END_MARKER} not found in {README_PATH}',
         )
     updated = pattern.sub(rf'\1\n{rendered_block}\n\3', content)
     if updated != content:

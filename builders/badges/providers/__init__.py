@@ -1,22 +1,24 @@
+"""Badge icon provider registry and pipeline."""
+
 from __future__ import annotations
 
-from profile_sync.config import PROVIDER_ORDER
-from profile_sync.providers.base import IconProvider, IconResult
-from profile_sync.providers.custom import CustomProvider
-from profile_sync.providers.devicon import DeviconProvider
-from profile_sync.providers.explore import ExploreProvider
-from profile_sync.providers.simple_icons import SimpleIconsProvider
+from badges.config import PROVIDER_ORDER
+from badges.providers.base import IconProvider, IconResult
+from badges.providers.custom import CustomProvider
+from badges.providers.devicon import DeviconProvider
+from badges.providers.explore import ExploreProvider
+from badges.providers.simple_icons import SimpleIconsProvider
 
 _REGISTRY: dict[str, type[IconProvider]] = {
-    CustomProvider.name: CustomProvider,
-    DeviconProvider.name: DeviconProvider,
-    SimpleIconsProvider.name: SimpleIconsProvider,
-    ExploreProvider.name: ExploreProvider,
+    'Custom': CustomProvider,
+    'Devicon': DeviconProvider,
+    'SimpleIcons': SimpleIconsProvider,
+    'Explore': ExploreProvider,
 }
 
 
 def build_pipeline() -> list[IconProvider]:
-    """Instantiate active providers in the order specified in config."""
+    """Instantiate enabled icon providers in configured priority order."""
     return [_REGISTRY[name]() for name in PROVIDER_ORDER if name in _REGISTRY]
 
 
@@ -25,9 +27,9 @@ def resolve_icon_info(
     brand_colors: dict[str, str],
     pipeline: list[IconProvider],
 ) -> IconResult | None:
-    """Run topic through the configured provider chain."""
+    """Resolve the first matching icon across configured providers."""
     for provider in pipeline:
         result = provider.fetch(topic, brand_colors)
-        if result:
+        if result is not None:
             return result
     return None

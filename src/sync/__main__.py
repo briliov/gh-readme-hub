@@ -7,23 +7,23 @@ import urllib.parse
 
 import yaml
 
-from profile_sync.config import (
+from sync.constants import (
     BADGES_DIR,
-    CONFIG_PATH,
-    END_MARKER,
     GITHUB_WEB_URL,
     RAW_GITHUB_URL,
+    STACK_CONFIG_PATH as CONFIG_PATH,
+    STACK_END_MARKER as END_MARKER,
     START_MARKER,
 )
-from profile_sync.github_client import (
+from sync.github_client import (
     collect_repositories_data,
     fetch_metadata,
     get_username,
     update_remote_repo_readme,
 )
-from profile_sync.providers import build_pipeline, resolve_icon_info
-from profile_sync.reporter import print_console_report, update_readme
-from profile_sync.svg_builder import create_svg_badge
+from sync.providers import build_pipeline, resolve_icon_info
+from sync.reporter import print_console_report, update_readme
+from sync.svg_builder import create_svg_badge
 
 logging.basicConfig(
     level=logging.INFO,
@@ -34,8 +34,9 @@ logger = logging.getLogger(__name__)
 
 
 def load_stack_config() -> tuple[
-    set[str], dict[str, str], dict[str, list[str]]
+    set[str], dict[str, str], dict[str, list[str]],
 ]:
+    """Load ignore list, label aliases, and topic groups from stack config."""
     if not CONFIG_PATH.is_file():
         return set(), {}, {}
     raw = yaml.safe_load(CONFIG_PATH.read_text(encoding='utf-8')) or {}
@@ -86,6 +87,7 @@ def format_grouped_html(
 
 
 def main() -> None:
+    """Run the profile synchronization pipeline."""
     username = get_username()
     brand_colors, _ = fetch_metadata()
     topic_repos, repo_topics = collect_repositories_data(username)
@@ -116,12 +118,12 @@ def main() -> None:
 
         label = aliases.get(low_topic, topic.replace('-', ' ')).upper()
         create_svg_badge(
-            topic, icon_res.data_uri, icon_res.color, display_label=label
+            topic, icon_res.data_uri, icon_res.color, display_label=label,
         )
         valid_topics[low_topic] = label
 
         logger.info(
-            '[%d/%d] %-22s -> OK | %s', idx, total, topic, icon_res.provider
+            '[%d/%d] %-22s -> OK | %s', idx, total, topic, icon_res.provider,
         )
         matched_records.append(
             {
@@ -130,7 +132,7 @@ def main() -> None:
                 'source': icon_res.source_file,
                 'color': icon_res.color,
                 'count': len(repos),
-            }
+            },
         )
 
     print_console_report(username, matched_records, missing_icons)
@@ -155,7 +157,7 @@ def main() -> None:
         )
         if repo_html:
             update_remote_repo_readme(
-                username, repo_name, repo_html, START_MARKER, END_MARKER
+                username, repo_name, repo_html, START_MARKER, END_MARKER,
             )
 
 

@@ -12,9 +12,12 @@ logger = logging.getLogger(__name__)
 
 
 class DeviconProvider(IconProvider):
+    """Provider fetching icons from Devicon CDN."""
+
     name = 'Devicon'
 
     def fetch(self, topic: str, brand_colors: dict[str, str]) -> IconResult | None:
+        """Fetch an SVG icon from Devicon."""
         clean_name = topic.replace('-', '')
         target_color = brand_colors.get(clean_name, '#ffffff')
         for variant in ('plain', 'line', 'original'):
@@ -26,7 +29,7 @@ class DeviconProvider(IconProvider):
                         return IconResult(self.name, data_uri, f'{clean_name}-{variant}.svg', target_color)
             except urllib.error.HTTPError:
                 continue
-            except Exception as exc:
+            except (urllib.error.URLError, TimeoutError, ValueError) as exc:
                 logger.warning('Error fetching Devicon for %s: %s', topic, exc)
                 break
         return None
