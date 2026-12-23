@@ -154,6 +154,7 @@ def sync_stack_config(
     unlinked_by_url = {
         f'{GITHUB_WEB_URL}/{username}/{repo}': sorted(topics)
         for repo, topics in sorted(unlinked_repos.items())
+        if topics
     }
 
     payload: dict[str, Any] = {

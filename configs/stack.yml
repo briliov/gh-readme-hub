@@ -131,15 +131,6 @@ unlinked_repos:
     - disnake-slash-command
     - python
 
-  https://github.com/briliov/egorbriliov.github.io:
-    []
-
-  https://github.com/briliov/focus:
-    []
-
-  https://github.com/briliov/praciticum-yatube-parsing:
-    []
-
   https://github.com/briliov/practicum-django-blogicum:
     - bootstrap
     - django
@@ -259,6 +250,3 @@ unlinked_repos:
 
   https://github.com/briliov/vk-rich-preference:
     - vk
-
-  https://github.com/briliov/yandex-lms-python-basic:
-    []
