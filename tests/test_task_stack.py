@@ -18,8 +18,8 @@ def test_stack_registered_in_tasks() -> None:
     assert 'stack' in TASKS
     assert TASKS['stack'] is stack.run
 
-def test_format_grouped_html_places_uncategorized_into_unsorted() -> None:
-    """Verify configured groups come first and uncategorized go to Unsorted."""
+def test_format_grouped_html_skips_unsorted_group() -> None:
+    """Verify only explicit groups render in HTML while Unsorted is omitted."""
     valid = {'python': 'PYTHON', 'docker': 'DOCKER', 'redis': 'REDIS'}
     groups = {'Languages': ['python'], 'Unsorted': []}
     html = stack.format_grouped_html(
@@ -31,11 +31,10 @@ def test_format_grouped_html_places_uncategorized_into_unsorted() -> None:
     )
     assert '<table>' in html
     assert '<b>Languages</b>' in html
-    assert '<b>Unsorted</b>' in html
-    assert html.index('<b>Languages</b>') < html.index('<b>Unsorted</b>')
+    assert '<b>Unsorted</b>' not in html
     assert 'assets/badges/python.svg' in html
-    assert 'assets/badges/docker.svg' in html
-    assert 'assets/badges/redis.svg' in html
+    assert 'assets/badges/docker.svg' not in html
+    assert 'assets/badges/redis.svg' not in html
 
 def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     tmp_path: Path,

@@ -177,11 +177,7 @@ def format_grouped_html(
             if t in rendered_items:
                 grouped_blocks[grp].append(rendered_items.pop(t))
 
-    for t in sorted(rendered_items.keys()):
-        grouped_blocks[UNSORTED_GROUP_NAME].append(rendered_items[t])
-
     ordered_groups = [g for g in groups if g != UNSORTED_GROUP_NAME]
-    ordered_groups.append(UNSORTED_GROUP_NAME)
 
     rows: list[str] = []
     for grp in ordered_groups:
