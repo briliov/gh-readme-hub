@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import logging
 import os
@@ -70,9 +71,9 @@ def format_table(headers: list[str], rows: list[list[Any]]) -> str:
     for row in rows:
         table.add_row(*(str(cell) for cell in row))
 
-    console = Console(record=True, width=105, force_terminal=False)
+    console = Console(file=io.StringIO(), width=105, force_terminal=False)
     console.print(table)
-    return console.export_text().rstrip()
+    return console.file.getvalue().rstrip()
 
 def update_local_readme(
     new_block: str,
