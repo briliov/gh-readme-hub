@@ -2,8 +2,8 @@
 
 import importlib.util
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -42,29 +42,42 @@ def test_parse_color_list() -> None:
     assert colors == ['#ff0000', '#00ff00', '#0000ff']
 
 
-def test_presets_init_and_save(tmp_path: Path) -> None:
+def test_presets_init_and_save(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Verify presets.json initialization and custom preset saving."""
-    presets = banner_build.load_local_presets(tmp_path)
-    assert 'steel' in presets
-    assert (tmp_path / 'presets.json').exists()
+    presets_file = tmp_path / 'presets.json'
+    monkeypatch.setattr(banner_build, 'PRESETS_PATH', presets_file)
 
-    banner_build.save_local_preset(tmp_path, 'custom_neon', ['#ff0055', '#00ffcc'])
-    saved_data = json.loads((tmp_path / 'presets.json').read_text(encoding='utf-8'))
+    presets = banner_build.load_local_presets()
+    assert 'steel' in presets
+    assert presets_file.exists()
+
+    banner_build.save_local_preset('custom_neon', ['#ff0055', '#00ffcc'])
+    saved_data = json.loads(presets_file.read_text(encoding='utf-8'))
     assert saved_data['custom_neon'] == ['#ff0055', '#00ffcc']
 
 
-def test_resolve_out_dir_priority(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Verify CLI flag overrides BANNER_OUT_DIR env var."""
-    env_dir = tmp_path / 'env_out'
+def test_resolve_out_dir_priority(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify push target, explicit CLI directory, and missing target error."""
+    assets_dir = tmp_path / 'assets'
+    assets_dir.mkdir()
     cli_dir = tmp_path / 'cli_out'
-    monkeypatch.setenv('BANNER_OUT_DIR', str(env_dir))
+    monkeypatch.setattr(banner_build, 'REPO_ASSETS_DIR', assets_dir)
 
-    assert banner_build.resolve_out_dir(None) == env_dir.resolve()
+    assert banner_build.resolve_out_dir(None, push=True) == assets_dir / 'banner'
     assert banner_build.resolve_out_dir(cli_dir) == cli_dir.resolve()
+
+    with pytest.raises(SystemExit):
+        banner_build.resolve_out_dir(None)
 
 
 def test_build_generates_zsh_and_svg_with_padding(tmp_path: Path) -> None:
-    """Verify full build flow creates banner.txt, banner.zsh, and banner.svg with uniform padding."""
+    """Verify build flow creates txt, zsh, and svg outputs with uniform padding."""
     fake_art = 'AB\nCD\n'
     test_argv = [
         'build.py',
@@ -90,8 +103,8 @@ def test_build_generates_zsh_and_svg_with_padding(tmp_path: Path) -> None:
 
     # Проверка вертикального отступа (--pad 2 -> 2 переноса строки в начале)
     assert zsh_text.startswith('print -P \\\n"\n\n  %F{')
-    # Проверка горизонтального отступа (--pad 2 -> 2 пробела перед символами)
+    # Check horizontal padding (--pad 2 -> 2 leading spaces)
     assert '  %F{#ff0000}A' in zsh_text
-    # Проверка размеров SVG с учетом pad=2 (width = 2 + 4 = 6 символов, height = 2 + 4 = 6 строк)
+    # Check SVG dimensions with pad=2 (width = 6 cols, height = 6 rows)
     assert 'width="' in svg_text
     assert '<tspan fill="#ff0000">A</tspan>' in svg_text
