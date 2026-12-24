@@ -80,6 +80,8 @@ groups:
     - markdown
 
   Unsorted:
+    - javascript
+    - json
     - svg
     - yaml
 
@@ -89,4 +91,7 @@ unresolved:
 
 unlinked_repos:
   https://github.com/briliov/egorbriliov.github.io:
+    - html
+    - javascript
+    - json
     - showcase
