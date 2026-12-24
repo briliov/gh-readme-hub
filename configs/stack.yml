@@ -79,8 +79,12 @@ groups:
     - ruff
     - markdown
 
-  Unsorted: []
+  Unsorted:
+    []
 
-unresolved: {}
+unresolved:
+  {}
 
-unlinked_repos: {}
+unlinked_repos:
+  https://github.com/briliov/egorbriliov.github.io:
+    - showcase
