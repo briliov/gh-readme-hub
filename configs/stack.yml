@@ -91,7 +91,7 @@ unresolved:
 
 unlinked_repos:
   https://github.com/briliov/egorbriliov.github.io:
-    - html
+    - html5
     - javascript
     - json
     - showcase
