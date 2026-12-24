@@ -4,12 +4,12 @@
 import argparse
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
-from typing import Any
 import urllib.request
+from pathlib import Path
+from typing import Any
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().with_name('config.json')
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +49,10 @@ def resolve_username(config_username: str | None = None) -> str:
     except OSError:
         pass
 
-    sys.exit('Error: Target GitHub username is required. Pass -u <username> or set it in config.')
+    sys.exit(
+            'Error: Target GitHub username is required. '
+            'Pass -u <username> or set it in config.',
+        )
 
 def load_merged_config(explicit_path: Path | None = None) -> dict[str, Any]:
     """Load default config and merge user overrides if available."""
@@ -259,9 +262,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument('-c', '--config', type=Path, help='Path to custom JSON config.')
     parser.add_argument('-u', '--user', help='Target GitHub username.')
-    parser.add_argument('-n', '--name-pattern', help='Regex pattern for repository name.')
-    parser.add_argument('-t', '--topic-pattern', help='Regex pattern for repository topics.')
-    parser.add_argument('--match-mode', choices=['any', 'all'], help='Filter combination mode.')
+    parser.add_argument(
+        '-n', '--name-pattern', help='Regex pattern for repository name.',
+    )
+    parser.add_argument(
+        '-t', '--topic-pattern', help='Regex pattern for repository topics.',
+    )
+    parser.add_argument(
+        '--match-mode', choices=['any', 'all'], help='Filter combination mode.',
+    )
     parser.add_argument('-s', '--sort', choices=['updated', 'pushed', 'stars', 'name'])
     parser.add_argument('-m', '--max', type=int, help='Max items per query.')
     parser.add_argument('-o', '--out', type=Path, help='Output JSON file path.')

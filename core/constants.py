@@ -27,7 +27,7 @@ REPO_ROOT: Path = Path.cwd()
 README_PATH: Path = REPO_ROOT / 'README.md'
 CONFIGS_DIR: Path = REPO_ROOT / 'configs'
 STACK_CONFIG_PATH: Path = CONFIGS_DIR / 'stack.yml'
-PROJECTS_CONFIG_PATH: Path = CONFIGS_DIR / 'projects.json'
+PROJECTS_CONFIG_PATH: Path = CONFIGS_DIR / 'projects.yml'
 BADGES_DIR: Path = REPO_ROOT / 'assets' / 'badges'
 CUSTOM_ICONS_DIR: Path = REPO_ROOT / 'assets' / 'custom_icons'
 
@@ -44,3 +44,4 @@ RAW_GITHUB_URL: str = 'https://raw.githubusercontent.com'
 
 DEVICON_META_URL: str = f'{RAW_GITHUB_URL}/devicons/devicon/master/devicon.json'
 PROVIDER_ORDER: tuple[str, ...] = ('Custom', 'Devicon', 'SimpleIcons', 'Explore')
+PROJECTS_DOCS_DIR: Path = REPO_ROOT / 'projects'

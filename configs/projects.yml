@@ -1,0 +1,156 @@
+title: Projects Showcase
+desc: Overview of personal pet projects, open-source tools, and backend practice repositories
+limit: 12
+columns:
+- project
+- description
+- stack
+- status
+statuses:
+  active: Active
+  wip: In Progress
+tags:
+  showcase:
+    title: Personal Projects
+    desc: Independent tools, bots, and full-stack pet projects
+    topics:
+    - showcase
+  practicum:
+    title: Yandex Practicum
+    desc: Extended 14-month backend engineering program focused on designing production web services, relational database
+      schemas, automated ETL data pipelines, and containerized CI/CD deployments from scratch.
+    key_stack:
+    - python
+    - pythonanywhere
+    - django
+    - djangorest
+    - flask
+    - aiohttp
+    - pydantic
+    - pytest
+    - flake8
+    - pygame
+    - requests
+    - httpx
+    - openapi
+    - swagger
+    - jwt
+    - oauth2
+    - postman
+    - telegram
+    - postgresql
+    - sqlalchemy
+    - alembic
+    - sqlite
+    - sql
+    - beautifulsoup
+    - openpyxl
+    - lxml
+    - pandas
+    - xlsxwriter
+    - git
+    - github-actions
+    - powershell
+    - nginx
+    - docker
+    - react
+    - nodejs
+    - html5
+    - css
+    - bootstrap
+    - ruff
+    - markdown
+    prefix:
+    - practicum-
+    - praciticum-
+    columns:
+    - project
+    - description
+    - stack
+    groups:
+      django:
+        title: Django & DRF
+        desc: Full-stack web platforms and RESTful APIs built with Django
+        prefix:
+        - practicum-django-
+        - practicum-api-
+        key_stack:
+        - python
+        - pythonanywhere
+        - django
+        - djangorest
+        - pydantic
+        - pytest
+        - flake8
+        - openapi
+        - swagger
+        - jwt
+        - postman
+        - postgresql
+        - sqlite
+        - git
+        - github-actions
+        - powershell
+        - nginx
+        - docker
+        - react
+        - nodejs
+        - css
+        - bootstrap
+        - ruff
+        - markdown
+      fastapi:
+        title: FastAPI & Async
+        desc: High-performance asynchronous services and Pydantic pipelines
+        prefix:
+        - practicum-fastapi-
+        - practicum-flask-
+        - practicum-room-
+        key_stack:
+        - python
+        - flask
+        - aiohttp
+        - pydantic
+        - pytest
+        - swagger
+        - postman
+        - sqlalchemy
+        - alembic
+        - sqlite
+        - xlsxwriter
+        - git
+        - html5
+        - css
+        - bootstrap
+      parsers:
+        title: Scraping & ETL Pipelines
+        desc: Automated HTML/XML parsers, HTTP clients, and Excel reporting
+        prefix:
+        - practicum-parser-
+        - practicum-training-
+        - practicum-yandex-
+        - praciticum-
+        key_stack:
+        - python
+        - pytest
+        - flake8
+        - requests
+        - httpx
+        - oauth2
+        - sql
+        - beautifulsoup
+        - lxml
+        - pandas
+        - xlsxwriter
+      other:
+        title: Core Python & Bots
+        desc: Foundational Python scripts, chatbots, and interactive apps
+        other: true
+        key_stack:
+        - python
+        - pythonanywhere
+        - pygame
+        - telegram
+        - openpyxl
+        - pandas
+        - xlsxwriter

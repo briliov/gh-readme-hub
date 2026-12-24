@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 _ATTR_PATTERN = re.compile(r'([a-zA-Z0-9_-]+)\s*=\s*"([^"]*)"')
 
@@ -58,3 +59,31 @@ def inject_block(
         else f'{matched_start}\n{end_marker}'
     )
     return pattern.sub(replacement, content, count=1)
+
+
+def inject_all_blocks(
+    content: str,
+    anchor_name: str,
+    renderer: Callable[[dict[str, str]], str],
+) -> str:
+    """Replace every matching anchor block in content using per-tag attributes."""
+    end_marker = f'<!-- {anchor_name}:END -->'
+    block_re = re.compile(
+        rf'(?P<start><!--\s*{re.escape(anchor_name)}:START(?P<attrs>(?:\s+[^>]+?)?)\s*-->)'
+        rf'.*?{re.escape(end_marker)}',
+        flags=re.DOTALL,
+    )
+
+    if not block_re.search(content):
+        msg = f'Anchor {anchor_name} not found in target content.'
+        raise ValueError(msg)
+
+    def _replace(match: re.Match[str]) -> str:
+        start_tag = match.group('start')
+        attrs = dict(_ATTR_PATTERN.findall(match.group('attrs') or ''))
+        cleaned = renderer(attrs).strip()
+        if cleaned:
+            return f'{start_tag}\n{cleaned}\n{end_marker}'
+        return f'{start_tag}\n{end_marker}'
+
+    return block_re.sub(_replace, content)

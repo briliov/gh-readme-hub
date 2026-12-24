@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
-import logging
-
 """Offline/online CLI utility to generate Zsh and SVG banners with local presets."""
 
 import argparse
 import html
 import json
-from pathlib import Path
+import logging
 import shutil
 import subprocess
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 logging.basicConfig(level=logging.INFO, format='%(message)s')
 logger = logging.getLogger(__name__)
@@ -48,7 +47,8 @@ def resolve_out_dir(cli_out: Path | None, push: bool = False) -> Path:
     if push:
         if not has_repo_target():
             sys.exit(
-                'Error: --push is unavailable because repository assets/ directory was not found.',
+                'Error: --push is unavailable because repository '
+            'assets/ directory was not found.',
             )
         return REPO_ASSETS_DIR / 'banner'
     if cli_out is not None:
@@ -58,7 +58,7 @@ def resolve_out_dir(cli_out: Path | None, push: bool = False) -> Path:
 
 
 def load_local_presets() -> dict[str, list[str]]:
-    """Load presets from presets.json next to the script, initializing defaults if missing."""
+    """Load presets from presets.json, initializing defaults if missing."""
     if not PRESETS_PATH.exists():
         PRESETS_PATH.write_text(
             json.dumps(DEFAULT_PRESETS, indent=2) + '\n',
@@ -276,7 +276,8 @@ def build(args: argparse.Namespace) -> None:
         if args.preset not in presets:
             available = ', '.join(presets.keys())
             sys.exit(
-                f"Unknown preset '{args.preset}' in {PRESETS_PATH}. Available: {available}",
+                f"Unknown preset '{args.preset}' in {PRESETS_PATH}. "
+            f"Available: {available}",
             )
         raw_colors = presets[args.preset]
         theme_label = args.preset
@@ -326,9 +327,8 @@ def build(args: argparse.Namespace) -> None:
         for x, ch in enumerate(line):
             if ch == ' ':
                 if buffer and last_hex:
-                    svg_spans.append(
-                        f'<tspan fill="{last_hex}">{html.escape("".join(buffer))}</tspan>',
-                    )
+                    escaped = html.escape("".join(buffer))
+                    svg_spans.append(f'<tspan fill="{last_hex}">{escaped}</tspan>')
                     buffer.clear()
                 zsh_row.append(' ')
                 svg_spans.append('<tspan> </tspan>')
@@ -340,9 +340,8 @@ def build(args: argparse.Namespace) -> None:
             )
             if hex_c != last_hex:
                 if buffer and last_hex:
-                    svg_spans.append(
-                        f'<tspan fill="{last_hex}">{html.escape("".join(buffer))}</tspan>',
-                    )
+                    escaped = html.escape("".join(buffer))
+                    svg_spans.append(f'<tspan fill="{last_hex}">{escaped}</tspan>')
                     buffer.clear()
                 zsh_row.append(f'%F{{{hex_c}}}')
                 last_hex = hex_c
@@ -351,14 +350,14 @@ def build(args: argparse.Namespace) -> None:
             buffer.append(ch)
 
         if buffer and last_hex:
-            svg_spans.append(
-                f'<tspan fill="{last_hex}">{html.escape("".join(buffer))}</tspan>',
-            )
+            escaped = html.escape("".join(buffer))
+            svg_spans.append(f'<tspan fill="{last_hex}">{escaped}</tspan>')
 
         zsh_lines.append(''.join(zsh_row) + '%f')
         y_pos = round((y + pad + 0.85) * line_h, 2)
+        joined = "".join(svg_spans)
         svg_rows.append(
-            f'  <text x="{x_offset}" y="{y_pos}" xml:space="preserve">{"".join(svg_spans)}</text>',
+            f'  <text x="{x_offset}" y="{y_pos}" xml:space="preserve">{joined}</text>',
         )
 
     v_pad = '\n' * pad
@@ -380,7 +379,11 @@ def build(args: argparse.Namespace) -> None:
     )
     svg_out.write_text(svg_content, encoding='utf-8')
     logger.info(
-        f'Done! Saved to {out_dir} | Theme: {theme_label} | Direction: {args.direction} | Pad: {pad}',
+        'Done! Saved to %s | Theme: %s | Direction: %s | Pad: %s',
+        out_dir,
+        theme_label,
+        args.direction,
+        pad,
     )
 
 
@@ -392,7 +395,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         '-t',
         '--text',
-        help='Generate new ASCII art with FIGlet (if omitted, uses banner.txt in output dir)',
+        help=(
+            'Generate new ASCII art with FIGlet '
+            '(if omitted, uses banner.txt in output dir)'
+        ),
     )
     parser.add_argument(
         '-f',
@@ -409,7 +415,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         '-c',
         '--colors',
-        help="Any number of comma/space-separated HEX colors (e.g. '#ff0055,#ff8800,#00ffcc,#38bdf8')",
+        help=(
+            "Any number of comma/space-separated HEX colors "
+            "(e.g. '#ff0055,#ff8800,#00ffcc,#38bdf8')"
+        ),
     )
     parser.add_argument(
         '--save-preset',

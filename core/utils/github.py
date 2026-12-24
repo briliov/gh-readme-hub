@@ -21,7 +21,7 @@ from core.constants import (
     REPO_ROOT,
     TOKEN,
 )
-from core.utils.injector import extract_anchor_options, inject_block
+from core.utils.injector import extract_anchor_options, inject_all_blocks, inject_block
 
 logger = logging.getLogger(__name__)
 
@@ -180,6 +180,7 @@ def update_remote_repo_readme(
     end_marker: str,
     *,
     dry_run: bool = False,
+    multi: bool = False,
 ) -> str:
     """Inject updated block into a remote repository README via Contents API."""
     api_url = f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/README.md'
@@ -194,25 +195,27 @@ def update_remote_repo_readme(
     raw_b64 = file_info.get('content', '')
     current_text = base64.b64decode(raw_b64).decode('utf-8')
 
-    if callable(new_block):
-        anchor_name = (
-            start_marker.removeprefix('<!--')
-            .removesuffix('-->')
-            .strip()
-            .removesuffix(':START')
-            .strip()
-        )
-        options = extract_anchor_options(current_text, anchor_name)
-        if options is None:
-            return 'missing_anchor'
-        rendered_block = new_block(options)
-    else:
-        rendered_block = new_block
-
+    anchor_name = (
+        start_marker.removeprefix('<!--')
+        .removesuffix('-->')
+        .strip()
+        .removesuffix(':START')
+        .strip()
+    )
     try:
-        updated_text = inject_block(
-            current_text, rendered_block, start_marker, end_marker,
-        )
+        if callable(new_block) and multi:
+            updated_text = inject_all_blocks(current_text, anchor_name, new_block)
+        elif callable(new_block):
+            options = extract_anchor_options(current_text, anchor_name)
+            if options is None:
+                return 'missing_anchor'
+            updated_text = inject_block(
+                current_text, new_block(options), start_marker, end_marker,
+            )
+        else:
+            updated_text = inject_block(
+                current_text, new_block, start_marker, end_marker,
+            )
     except ValueError:
         return 'missing_anchor'
 
@@ -231,3 +234,80 @@ def update_remote_repo_readme(
     github_request(api_url, method='PUT', payload=payload)
     logger.info('Updated %s/README.md', repo_name)
     return 'updated'
+
+
+def sync_remote_repo_files(
+    username: str,
+    repo_name: str,
+    desired_files: dict[str, str],
+    prefix_dir: str = 'projects',
+    *,
+    dry_run: bool = False,
+) -> list[str]:
+    """Create, update, or prune files under `prefix_dir` in a remote repository."""
+    changed_paths: list[str] = []
+    tree_url = (
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/trees/HEAD?recursive=1'
+    )
+    existing_shas: dict[str, str] = {}
+    try:
+        tree_data = github_request(tree_url)
+        for item in tree_data.get('tree') or []:
+            path = str(item.get('path') or '')
+            if item.get('type') == 'blob' and path.startswith(f'{prefix_dir}/'):
+                existing_shas[path] = str(item.get('sha') or '')
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (404, 409):
+            raise
+
+    # 1. Remove obsolete files under prefix_dir
+    for old_path in sorted(existing_shas):
+        if old_path not in desired_files:
+            if dry_run:
+                logger.info('[DRY-RUN] Would delete %s/%s', repo_name, old_path)
+                changed_paths.append(f'{repo_name}/{old_path}')
+                continue
+            file_info = github_request(
+                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
+            )
+            github_request(
+                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
+                method='DELETE',
+                payload={
+                    'message': f'DOCS | Remove obsolete {old_path}',
+                    'sha': file_info['sha'],
+                },
+            )
+            logger.info('Deleted %s/%s', repo_name, old_path)
+            changed_paths.append(f'{repo_name}/{old_path}')
+
+    # 2. Create or update desired files
+    for rel_path, content in sorted(desired_files.items()):
+        api_url = f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{rel_path}'
+        current_sha: str | None = None
+        current_text: str | None = None
+        if rel_path in existing_shas:
+            file_info = github_request(api_url)
+            current_sha = file_info.get('sha')
+            raw_b64 = file_info.get('content', '')
+            current_text = base64.b64decode(raw_b64).decode('utf-8')
+
+        if current_text == content:
+            continue
+
+        if dry_run:
+            logger.info('[DRY-RUN] Would write %s/%s', repo_name, rel_path)
+            changed_paths.append(f'{repo_name}/{rel_path}')
+            continue
+
+        payload: dict[str, Any] = {
+            'message': f'DOCS | Update {rel_path}',
+            'content': base64.b64encode(content.encode('utf-8')).decode('ascii'),
+        }
+        if current_sha:
+            payload['sha'] = current_sha
+        github_request(api_url, method='PUT', payload=payload)
+        logger.info('Updated %s/%s', repo_name, rel_path)
+        changed_paths.append(f'{repo_name}/{rel_path}')
+
+    return changed_paths

@@ -274,7 +274,11 @@ def run(*, dry_run: bool = False) -> TaskResult:
 
     for idx, (topic, repos) in enumerate(topic_repos.items(), start=1):
         low_topic = topic.lower()
-        if low_topic in ignore:
+        if (
+            low_topic in ignore
+            or low_topic in {'showcase', 'portfolio', 'personal', 'community'}
+            or low_topic.startswith('status-')
+        ):
             ignored_count += 1
             logger.info('[%d/%d] %-22s -> IGNORED', idx, total, topic)
             continue

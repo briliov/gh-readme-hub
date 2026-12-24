@@ -1,41 +1,34 @@
-# Sync Control Plane (`core`)
+# Core Orchestrator (`core`)
 
-Central orchestration package for synchronizing GitHub profile and repository `README.md` sections via HTML comment anchors.
+The `core` package coordinates configuration loading, GitHub API synchronization, HTML anchor injection, and execution reporting across all registered tasks.
 
-## Directory Structure
-
-```text
-core/
-├── __init__.py
-├── __main__.py        # CLI dispatcher (--task, --dry-run, --json-report)
-├── constants.py       # Repository paths, API endpoints, and anchor markers
-├── tasks/             # Isolated synchronization scenarios per README block
-│   └── __init__.py    # Task registry (TASKS) and TaskRunner contract
-└── utils/             # Shared infrastructure utilities
-    ├── gitcore.py      # Cached GitHub API client and remote README updater
-    ├── injector.py    # Pure anchor-based HTML block replacement
-    └── reporter.py    # Stdlib console tables, TaskResult model, and local I/O
-```
-
-## Execution Flow
-
-1. **CLI Dispatch (`__main__.py`)**: Parses `--task`, `--dry-run`, and `--json-report` flags, runs registered tasks from `core.tasks.TASKS`, and catches runtime exceptions per task so a single failure does not abort remaining tasks.
-2. **Data Fetching (`utils/gitcore.py`)**: Fetches public non-fork repositories once per run (`_REPOS_CACHE`) and updates remote `README.md` files via GitHub Contents API only when content changes.
-3. **Anchor Injection (`utils/injector.py`)**: Replaces content strictly between `<!-- ANCHOR:START -->` and `<!-- ANCHOR:END -->` markers, raising `ValueError` if markers are missing.
-4. **Structured Feedback (`utils/reporter.py`)**: Every task returns a `TaskResult` object rendered either as a Unicode summary table in logs or as machine-readable JSON to `stdout`.
-
-## CLI Usage
+## CLI Entrypoint (`core/__main__.py`)
 
 ```bash
-# Run all registered tasks in preview mode without writing files
-PYTHONPATH=.:builders python3 -m core --dry-run
-
-# Run specific tasks and emit JSON execution summary
-PYTHONPATH=.:builders python3 -m core --task stack projects --json-report
+PYTHONPATH=.:builders python -m core [--task NAME ...] [--dry-run] [--json]
 ```
 
-## Adding a New Task
+- `--task`: Execute one or more specific tasks from `core.tasks.TASKS` (`stack`, `projects`). When omitted, all registered tasks run sequentially.
+- `--dry-run`: Resolve icons, render HTML blocks, and log planned mutations without writing files or calling `PUT`/`DELETE` endpoints.
+- `--json`: Emit structured `TaskResult` payloads to `stdout`.
 
-1. Create `core/tasks/<domain>.py` exposing `run(*, dry_run: bool = False) -> TaskResult`.
-2. Use `build_task_result(...)` from `core.utils.reporter` to standardize status reporting (`updated`, `unchanged`, `dry_run`, `skipped`).
-3. Register the task in `core/tasks/__init__.py` under `TASKS['<domain>']`.
+## Registered Tasks (`core/tasks/`)
+
+### 1. `stack` (`core/tasks/stack.py`)
+- Collects public non-fork repositories and their topics via `core.utils.github.collect_topics_data`.
+- Generates SVG badges into `assets/badges/<topic>.svg` using `builders/badges`.
+- Audits uncategorized topics (`Unsorted`), missing icons (`unresolved`), and repositories without `TECH_STACK` markers (`unlinked_repos`) in `configs/stack.yml`.
+- Updates `README.md` across the profile and every linked repository.
+
+### 2. `projects` (`core/tasks/projects.py`)
+- Loads showcase definitions from `configs/projects.yml` (`title`, `desc`, `limit`, `columns`, `statuses`, `tags`).
+- Filters repositories by `topics`, `prefix`, `exclude`, or fallback `other: true` rules.
+- Normalizes statuses strictly against the `statuses` allow-list in `configs/projects.yml` (discarding unlisted status tags).
+- For leaf tags (without `groups`), renders a repository table directly into the matching `<!-- PROJECTS:START tag="..." -->` anchor and writes `projects/<tag>/README.md`.
+- For branch tags (with `groups`), renders a summary directory row (`Category [N projects]`, `Description`, optional `Key Stack`) in the parent anchor and recursively generates `projects/<tag>/<group>/README.md` pages with relative breadcrumbs (`Profile / Projects / ...`).
+
+## Core Utilities (`core/utils/`)
+
+- **`github.py`**: GitHub REST API wrapper supporting case-insensitive README resolution (`/repos/{owner}/{repo}/readme`), remote README updates (`update_remote_repo_readme`), and recursive directory synchronization (`sync_remote_repo_files`).
+- **`injector.py`**: Parses key-value attributes from opening HTML comment markers (`extract_anchor_options`) and replaces single (`inject_block`) or multiple (`inject_all_blocks`) blocks in-place.
+- **`reporter.py`**: Formats Unicode Rich tables into an isolated string buffer (`format_table`), appends clickable links to `GITHUB_STEP_SUMMARY`, and prints final execution summaries.
