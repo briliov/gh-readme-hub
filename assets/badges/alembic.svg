@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="117" height="30" role="img" aria-label="ALEMBIC">
+  <rect x="0.5" y="0.5" width="116" height="29" rx="6" fill="#8b949e" fill-opacity="0.14" stroke="#8b949e" stroke-opacity="0.32" stroke-width="1" />
+  <svg x="12" y="7.5" width="15" height="15" viewBox="0 0 24 24"><path d="M9 3v2h1v4.5L5.2 17.6A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.4L14 9.5V5h1V3H9zm3 8.2 3.8 6.8H8.2L12 11.2z" fill="#7d8590" /></svg>
+  <text x="70.0" y="19" fill="#7d8590" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" font-weight="800" text-anchor="middle" letter-spacing="1.5">ALEMBIC</text>
+</svg>

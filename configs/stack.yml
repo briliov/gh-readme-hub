@@ -31,24 +31,34 @@ groups:
     - aiohttp
     - pydantic
     - pytest
+    - flake8
+    - pygame
 
   APIs & Integrations:
     - openapi
     - swagger
     - telegram
     - vk
+    - disnake
     - jwt
     - oauth2
+    - httpx
+    - requests
     - postman
 
   Databases & Storage:
     - postgresql
     - sqlalchemy
+    - alembic
     - sqlite
     - sql
 
   Data & Scripting:
     - pandas
+    - beautifulsoup
+    - lxml
+    - openpyxl
+    - xlsxwriter
     - powershell
 
   DevOps & Cloud:
@@ -73,46 +83,7 @@ groups:
     []
 
 unresolved:
-  https://github.com/briliov/discord-embed-generator:
-    - disnake
-
-  https://github.com/briliov/discord-private-channels:
-    - disnake
-
-  https://github.com/briliov/practicum-django-rest-api-foodgram:
-    - flake8
-
-  https://github.com/briliov/practicum-django-rest-api-yamdb:
-    - flake8
-
-  https://github.com/briliov/practicum-django-testing:
-    - flake8
-
-  https://github.com/briliov/practicum-pandas-xlsx:
-    - openpyxl
-    - xlsxwriter
-
-  https://github.com/briliov/practicum-parser-yap:
-    - beautifulsoup
-    - flake8
-    - lxml
-    - requests
-
-  https://github.com/briliov/practicum-pygame-the-snake:
-    - pygame
-
-  https://github.com/briliov/practicum-room-reservation:
-    - alembic
-    - xlsxwriter
-
-  https://github.com/briliov/practicum-training-parsing:
-    - beautifulsoup
-    - flake8
-    - requests
-
-  https://github.com/briliov/practicum-yandex-disk-api-uploader:
-    - httpx
-    - xlsxwriter
+  {}
 
 unlinked_repos:
   {}
