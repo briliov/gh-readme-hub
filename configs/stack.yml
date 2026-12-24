@@ -84,21 +84,8 @@ groups:
     - yaml
 
 unresolved:
-  https://github.com/briliov/discord-embed-generator:
-    - showcase
-
-  https://github.com/briliov/discord-private-channels:
-    - showcase
-
-  https://github.com/briliov/egorbriliov.github.io:
-    - showcase
-
   https://github.com/briliov/gh-readme-hub:
     - automation
-    - showcase
-
-  https://github.com/briliov/vk-rich-preference:
-    - showcase
 
 unlinked_repos:
   https://github.com/briliov/egorbriliov.github.io:
