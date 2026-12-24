@@ -1,6 +1,22 @@
 ignore:
+  - async
   - cli
+  - disnake-bots
+  - disnake-py
+  - disnake-slash-command
   - html
+  - parser
+  - pep
+  - python-dotenv
+  - redoc
+  - redocly
+  - rest-api
+  - rich-text-editor
+  - scraping
+  - telebot
+  - unittest
+  - xlsx
+  - yandex-disk-api
 
 aliases:
   djangorest: DRF
@@ -59,78 +75,44 @@ groups:
 unresolved:
   https://github.com/briliov/discord-embed-generator:
     - disnake
-    - disnake-bots
-    - disnake-py
-    - disnake-slash-command
 
   https://github.com/briliov/discord-private-channels:
     - disnake
 
   https://github.com/briliov/practicum-django-rest-api-foodgram:
     - flake8
-    - redocly
 
   https://github.com/briliov/practicum-django-rest-api-yamdb:
     - flake8
-    - redoc
-    - rich-text-editor
-
-  https://github.com/briliov/practicum-django-rest-api-yatube:
-    - redocly
 
   https://github.com/briliov/practicum-django-testing:
     - flake8
-    - unittest
 
   https://github.com/briliov/practicum-pandas-xlsx:
     - openpyxl
-    - xlsx
     - xlsxwriter
 
   https://github.com/briliov/practicum-parser-yap:
     - beautifulsoup
     - flake8
     - lxml
-    - parser
     - requests
-    - scraping
 
   https://github.com/briliov/practicum-pygame-the-snake:
     - pygame
 
   https://github.com/briliov/practicum-room-reservation:
     - alembic
-    - async
-    - rest-api
     - xlsxwriter
-    - yandex-disk-api
-
-  https://github.com/briliov/practicum-telebot-kitty:
-    - telebot
 
   https://github.com/briliov/practicum-training-parsing:
     - beautifulsoup
     - flake8
-    - parser
-    - pep
     - requests
-    - scraping
 
   https://github.com/briliov/practicum-yandex-disk-api-uploader:
     - httpx
-    - python-dotenv
-    - rest-api
     - xlsxwriter
-    - yandex-disk-api
 
 unlinked_repos:
-  https://github.com/briliov/practicum-django-blogicum:
-    - bootstrap
-    - django
-    - python
-    - sqlite
-
-  https://github.com/briliov/practicum-fastapi-training:
-    - fastapi
-    - pydantic
-    - python
+  {}
