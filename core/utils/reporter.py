@@ -70,7 +70,7 @@ def format_table(headers: list[str], rows: list[list[Any]]) -> str:
     for row in rows:
         table.add_row(*(str(cell) for cell in row))
 
-    console = Console(record=True, width=100, force_terminal=False)
+    console = Console(record=True, width=105, force_terminal=False)
     console.print(table)
     return console.export_text().rstrip()
 
@@ -152,15 +152,16 @@ def print_stack_report(
             format_table(['Repository URL', 'Missing Topics'], rows),
         )
 
-def _format_target_link(target: str) -> str:
-    """Convert an updated target identifier into a clickable Markdown link."""
+def _resolve_target_url(target: str) -> str:
+    """Resolve an updated target identifier into a full GitHub URL."""
     if target.startswith('configs/'):
-        return (
-            f'[`{target}`]'
-            f'({GITHUB_WEB_URL}/briliov/gh-readme-hub/blob/master/{target})'
-        )
+        return f'{GITHUB_WEB_URL}/briliov/gh-readme-hub/blob/master/{target}'
     repo = target.removesuffix('/README.md')
-    return f'[`{target}`]({GITHUB_WEB_URL}/briliov/{repo}#readme)'
+    return f'{GITHUB_WEB_URL}/briliov/{repo}#readme'
+
+def _format_target_md_link(target: str) -> str:
+    """Format an updated target as a clickable Markdown link."""
+    return f'[`{target}`]({_resolve_target_url(target)})'
 
 def write_github_step_summary(results: list[TaskResult]) -> None:
     """Append a Markdown execution report with links to GITHUB_STEP_SUMMARY."""
@@ -173,12 +174,12 @@ def write_github_step_summary(results: list[TaskResult]) -> None:
         lines.append('_No synchronization tasks executed._')
     else:
         lines.extend([
-            '| Task | Status | Processed | Updated Targets |',
+            '| Task | Status | Processed | Updated Targets (Links) |',
             '| :--- | :--- | :---: | :--- |',
         ])
         for res in results:
             targets = (
-                ', '.join(_format_target_link(t) for t in res.targets_updated)
+                '<br>'.join(_format_target_md_link(t) for t in res.targets_updated)
                 if res.targets_updated
                 else '-'
             )
@@ -221,11 +222,13 @@ def print_execution_summary(
             r.task,
             r.status.upper(),
             str(r.items_processed),
-            ', '.join(r.targets_updated) if r.targets_updated else '-',
+            '\n'.join(_resolve_target_url(t) for t in r.targets_updated)
+            if r.targets_updated
+            else '-',
         ]
         for r in results
     ]
     logger.info(
         'Sync execution summary:\n%s',
-        format_table(['Task', 'Status', 'Processed', 'Updated Targets'], rows),
+        format_table(['Task', 'Status', 'Processed', 'Updated Targets (Links)'], rows),
     )
