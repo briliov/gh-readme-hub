@@ -93,8 +93,8 @@ jobs:
       - name: Commit and push updated assets and README
         if: inputs.dry_run != true
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@github.com"
+          git config user.name "Egor Briliov"
+          git config user.email "briliov@github.com"
           git add assets/badges configs/stack.yml
           if ! git diff --staged --quiet; then
             git commit -m "DOCS | Update tech stack badges and README"
