@@ -29,6 +29,10 @@ on:
         default: false
         type: boolean
 
+concurrency:
+  group: profile-hub-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -93,5 +97,6 @@ jobs:
           git add assets/badges configs/stack.yml
           if ! git diff --staged --quiet; then
             git commit -m "DOCS | Update tech stack badges and README"
+            git pull --rebase -X ours origin master
             git push
           fi
