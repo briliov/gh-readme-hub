@@ -1,10 +1,8 @@
 # gh-readme-hub
+<!-- TECH_STACK:START layout="inline" -->
+<!-- TECH_STACK:END -->
 
 Automated GitHub profile and repository README builder. Generates custom SVG technology badges, dynamic ASCII/SVG headers, and hierarchical project showcase pages driven by declarative YAML configurations and HTML comment anchors.
-
-<p align="center">
-  <img src="assets/banner/banner.svg" alt="BRILIOV" />
-</p>
 
 ## Key Features
 
