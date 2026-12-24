@@ -124,13 +124,6 @@ unresolved:
     - yandex-disk-api
 
 unlinked_repos:
-  https://github.com/briliov/discord-embed-generator:
-    - disnake
-    - disnake-bots
-    - disnake-py
-    - disnake-slash-command
-    - python
-
   https://github.com/briliov/practicum-django-blogicum:
     - bootstrap
     - django
