@@ -80,14 +80,14 @@ groups:
     - markdown
 
   Unsorted:
+    - automation
     - javascript
     - json
     - svg
     - yaml
 
 unresolved:
-  https://github.com/briliov/gh-readme-hub:
-    - automation
+  {}
 
 unlinked_repos:
   https://github.com/briliov/egorbriliov.github.io:
