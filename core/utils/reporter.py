@@ -1,12 +1,13 @@
-"""Console reporting, structured task feedback, and README persistence."""
+"""Execution reporting, Rich tables, and GitHub Step Summary formatting."""
 
 from __future__ import annotations
 
 import json
 import logging
-import sys
+import os
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any
 
 from rich import box
@@ -18,32 +19,15 @@ from core.utils.injector import inject_block
 
 logger = logging.getLogger(__name__)
 
-
-@dataclass(frozen=True)
+@dataclass
 class TaskResult:
-    """Structured execution feedback returned by each synchronization task."""
+    """Standardized execution feedback returned by every synchronization task."""
 
     task: str
     status: str
     items_processed: int = 0
     targets_updated: list[str] = field(default_factory=list)
     details: dict[str, Any] = field(default_factory=dict)
-
-
-def format_table(headers: list[str], rows: list[list[Any]]) -> str:
-    """Render a responsive Unicode table using Rich."""
-    table = Table(box=box.ROUNDED, show_lines=len(rows) > 1 and any(
-        '\n' in str(cell) for row in rows for cell in row
-    ))
-    for header in headers:
-        table.add_column(header, overflow='fold')
-    for row in rows:
-        table.add_row(*(str(cell) for cell in row))
-
-    console = Console(record=True, width=100, force_terminal=False)
-    console.print(table)
-    return console.export_text().rstrip()
-
 
 def build_task_result(
     task: str,
@@ -54,7 +38,7 @@ def build_task_result(
     skipped: bool = False,
     details: dict[str, Any] | None = None,
 ) -> TaskResult:
-    """Build a standardized TaskResult with resolved execution status."""
+    """Determine task status from execution flags and mutated target list."""
     if skipped:
         status = 'skipped'
     elif dry_run:
@@ -72,109 +56,176 @@ def build_task_result(
         details=details or {},
     )
 
-
-def print_execution_summary(
-    results: list[TaskResult],
-    *,
-    as_json: bool = False,
-) -> None:
-    """Output structured feedback table or raw JSON for downstream parsing."""
-    if as_json:
-        payload = [asdict(res) for res in results]
-        sys.stdout.write(json.dumps(payload, indent=2, ensure_ascii=False) + '\n')
-        return
-
-    if not results:
-        logger.info('No tasks executed.')
-        return
-
-    rows = [
-        [
-            res.task,
-            res.status.upper(),
-            res.items_processed,
-            ', '.join(res.targets_updated) if res.targets_updated else '-',
-        ]
-        for res in results
-    ]
-    logger.info(
-        'Sync execution summary:\n%s',
-        format_table(['Task', 'Status', 'Processed', 'Updated Targets'], rows),
+def format_table(headers: list[str], rows: list[list[Any]]) -> str:
+    """Render a responsive Unicode table using Rich."""
+    has_multiline = any(
+        '\n' in str(cell) for row in rows for cell in row
     )
+    table = Table(
+        box=box.ROUNDED,
+        show_lines=len(rows) > 1 and has_multiline,
+    )
+    for header in headers:
+        table.add_column(header, overflow='fold')
+    for row in rows:
+        table.add_row(*(str(cell) for cell in row))
 
+    console = Console(record=True, width=100, force_terminal=False)
+    console.print(table)
+    return console.export_text().rstrip()
+
+def update_local_readme(
+    new_block: str,
+    start_marker: str,
+    end_marker: str,
+    *,
+    dry_run: bool = False,
+) -> bool:
+    """Inject updated block into local README.md if content changed."""
+    current_text = README_PATH.read_text(encoding='utf-8')
+    updated_text = inject_block(
+        current_text, new_block, start_marker, end_marker,
+    )
+    if updated_text == current_text:
+        return False
+    if dry_run:
+        logger.info('[DRY-RUN] Would update %s', README_PATH.name)
+        return True
+    README_PATH.write_text(updated_text, encoding='utf-8')
+    logger.info('Updated %s', README_PATH.name)
+    return True
 
 def print_stack_report(
     username: str,
     matched_records: list[dict[str, Any]],
     missing_icons: dict[str, list[str]],
 ) -> None:
-    """Log formatted summary tables of resolved and missing stack icons."""
-    by_provider: dict[str, list[list[Any]]] = defaultdict(list)
+    """Print grouped provider breakdown and unresolved topic tables."""
+    by_provider: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for rec in matched_records:
-        by_provider[rec['provider']].append(
-            [rec['topic'], rec['source'], rec['color'], rec['count']],
-        )
+        by_provider[rec['provider']].append(rec)
 
-    idx = 1
-    for provider in PROVIDER_ORDER:
-        rows = by_provider.get(provider)
-        if not rows:
-            continue
-        logger.info(
-            '1.%d. Source %s (%d items):\n%s',
-            idx,
-            provider,
-            len(rows),
-            format_table(['Topic', 'File', 'Color / Format', 'Repos'], rows),
+    ordered_providers = [
+        p for p in PROVIDER_ORDER if p in by_provider
+    ] + [
+        p for p in by_provider if p not in PROVIDER_ORDER
+    ]
+
+    for idx, prov in enumerate(ordered_providers, start=1):
+        recs = sorted(
+            by_provider[prov],
+            key=lambda x: (-x['count'], x['topic']),
         )
-        idx += 1
+        rows = [
+            [
+                r['topic'],
+                r['source'],
+                r['color'],
+                str(r['count']),
+            ]
+            for r in recs
+        ]
+        logger.info(
+            '1.%d. Source %s (%d):\n%s',
+            idx,
+            prov,
+            len(recs),
+            format_table(['Topic', 'Source', 'Color', 'Repos'], rows),
+        )
 
     if missing_icons:
-        missing_rows: list[list[str]] = []
         repo_to_missing: dict[str, list[str]] = defaultdict(list)
         for topic, repos in missing_icons.items():
-            urls = '\n'.join(f'{GITHUB_WEB_URL}/{username}/{r}' for r in repos)
-            missing_rows.append([topic, urls])
             for repo in repos:
                 repo_to_missing[repo].append(topic)
 
-        repo_rows = [
-            [f'{GITHUB_WEB_URL}/{username}/{repo}', ', '.join(sorted(topics))]
+        rows = [
+            [
+                f'{GITHUB_WEB_URL}/{username}/{repo}',
+                ', '.join(sorted(topics)),
+            ]
             for repo, topics in sorted(repo_to_missing.items())
         ]
-        logger.warning(
-            '2. Topics without icons (%d items):\n%s',
-            len(missing_rows),
-            format_table(['Topic', 'Repositories'], missing_rows),
-        )
-        logger.warning(
-            '3. Repositories with missing icons (%d items):\n%s',
-            len(repo_rows),
-            format_table(['Repository URL', 'Missing Topics'], repo_rows),
-        )
-
-
-def update_local_readme(
-    rendered_block: str,
-    start_marker: str,
-    end_marker: str,
-    *,
-    dry_run: bool = False,
-) -> bool:
-    """Inject rendered HTML block into local README.md between markers."""
-    content = README_PATH.read_text(encoding='utf-8')
-    updated = inject_block(content, rendered_block, start_marker, end_marker)
-
-    if updated == content:
-        logger.info('No changes detected for %s.', start_marker)
-        return False
-
-    if dry_run:
         logger.info(
-            '[DRY-RUN] Block %s:\n%s', start_marker, rendered_block,
+            'Repositories with missing icons (%d):\n%s',
+            len(rows),
+            format_table(['Repository URL', 'Missing Topics'], rows),
         )
-        return True
 
-    README_PATH.write_text(updated, encoding='utf-8')
-    logger.info('README.md updated for %s.', start_marker)
-    return True
+def _format_target_link(target: str) -> str:
+    """Convert an updated target identifier into a clickable Markdown link."""
+    if target.startswith('configs/'):
+        return (
+            f'[`{target}`]'
+            f'({GITHUB_WEB_URL}/briliov/gh-readme-hub/blob/master/{target})'
+        )
+    repo = target.removesuffix('/README.md')
+    return f'[`{target}`]({GITHUB_WEB_URL}/briliov/{repo}#readme)'
+
+def write_github_step_summary(results: list[TaskResult]) -> None:
+    """Append a Markdown execution report with links to GITHUB_STEP_SUMMARY."""
+    summary_path = os.getenv('GITHUB_STEP_SUMMARY')
+    if not summary_path:
+        return
+
+    lines = ['## Profile Hub Execution Report', '']
+    if not results:
+        lines.append('_No synchronization tasks executed._')
+    else:
+        lines.extend([
+            '| Task | Status | Processed | Updated Targets |',
+            '| :--- | :--- | :---: | :--- |',
+        ])
+        for res in results:
+            targets = (
+                ', '.join(_format_target_link(t) for t in res.targets_updated)
+                if res.targets_updated
+                else '-'
+            )
+            lines.append(
+                f'| `{res.task}` | **{res.status.upper()}** '
+                f'| {res.items_processed} | {targets} |',
+            )
+        lines.append('')
+        for res in results:
+            tb = res.details.get('traceback')
+            if tb:
+                lines.extend([
+                    f'### Traceback: `{res.task}`',
+                    '```python',
+                    str(tb).strip(),
+                    '```',
+                    '',
+                ])
+
+    with Path(summary_path).open('a', encoding='utf-8') as f:
+        f.write('\n'.join(lines) + '\n')
+
+def print_execution_summary(
+    results: list[TaskResult],
+    *,
+    as_json: bool = False,
+) -> None:
+    """Emit execution feedback to GITHUB_STEP_SUMMARY, stdout JSON, or stderr."""
+    write_github_step_summary(results)
+    if as_json:
+        print(json.dumps([asdict(r) for r in results], indent=2, ensure_ascii=False))
+        return
+
+    if not results:
+        logger.info('No tasks were executed.')
+        return
+
+    rows = [
+        [
+            r.task,
+            r.status.upper(),
+            str(r.items_processed),
+            ', '.join(r.targets_updated) if r.targets_updated else '-',
+        ]
+        for r in results
+    ]
+    logger.info(
+        'Sync execution summary:\n%s',
+        format_table(['Task', 'Status', 'Processed', 'Updated Targets'], rows),
+    )
