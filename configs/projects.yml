@@ -5,7 +5,6 @@ columns:
 - project
 - description
 - stack
-- status
 statuses:
   active: Active
   wip: In Progress
@@ -21,45 +20,15 @@ tags:
       schemas, automated ETL data pipelines, and containerized CI/CD deployments from scratch.
     key_stack:
     - python
-    - pythonanywhere
     - django
     - djangorest
-    - flask
-    - aiohttp
-    - pydantic
-    - pytest
-    - flake8
-    - pygame
-    - requests
-    - httpx
-    - openapi
-    - swagger
-    - jwt
-    - oauth2
-    - postman
-    - telegram
+    - fastapi
     - postgresql
     - sqlalchemy
-    - alembic
-    - sqlite
-    - sql
-    - beautifulsoup
-    - openpyxl
-    - lxml
-    - pandas
-    - xlsxwriter
-    - git
-    - github-actions
-    - powershell
-    - nginx
     - docker
-    - react
-    - nodejs
-    - html5
-    - css
-    - bootstrap
-    - ruff
-    - markdown
+    - nginx
+    - github-actions
+    - pytest
     prefix:
     - practicum-
     - praciticum-

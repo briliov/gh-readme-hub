@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import logging
 import os
@@ -236,6 +237,13 @@ def update_remote_repo_readme(
     return 'updated'
 
 
+
+def _git_blob_sha(content_bytes: bytes) -> str:
+    """Compute exact Git blob SHA-1 digest for UTF-8 file bytes."""
+    header = f'blob {len(content_bytes)}\0'.encode()
+    return hashlib.sha1(header + content_bytes).hexdigest()
+
+
 def sync_remote_repo_files(
     username: str,
     repo_name: str,
@@ -244,70 +252,85 @@ def sync_remote_repo_files(
     *,
     dry_run: bool = False,
 ) -> list[str]:
-    """Create, update, or prune files under `prefix_dir` in a remote repository."""
-    changed_paths: list[str] = []
-    tree_url = (
-        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/trees/HEAD?recursive=1'
+    """Atomically create, update, or prune files under `prefix_dir` in one commit."""
+    repo_info = github_request(f'{GITHUB_API_URL}/repos/{username}/{repo_name}')
+    branch = str(repo_info.get('default_branch') or 'main')
+
+    ref_data = github_request(
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/ref/heads/{branch}',
+    )
+    head_commit_sha = str(ref_data['object']['sha'])
+    commit_data = github_request(
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/commits/{head_commit_sha}',
+    )
+    base_tree_sha = str(commit_data['tree']['sha'])
+
+    tree_data = github_request(
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/trees/{base_tree_sha}?recursive=1',
     )
     existing_shas: dict[str, str] = {}
-    try:
-        tree_data = github_request(tree_url)
-        for item in tree_data.get('tree') or []:
-            path = str(item.get('path') or '')
-            if item.get('type') == 'blob' and path.startswith(f'{prefix_dir}/'):
-                existing_shas[path] = str(item.get('sha') or '')
-    except urllib.error.HTTPError as exc:
-        if exc.code not in (404, 409):
-            raise
+    for item in tree_data.get('tree') or []:
+        path = str(item.get('path') or '')
+        if item.get('type') == 'blob' and path.startswith(f'{prefix_dir}/'):
+            existing_shas[path] = str(item.get('sha') or '')
 
-    # 1. Remove obsolete files under prefix_dir
+    changed_paths: list[str] = []
+    tree_entries: list[dict[str, Any]] = []
+
     for old_path in sorted(existing_shas):
         if old_path not in desired_files:
-            if dry_run:
-                logger.info('[DRY-RUN] Would delete %s/%s', repo_name, old_path)
-                changed_paths.append(f'{repo_name}/{old_path}')
-                continue
-            file_info = github_request(
-                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
-            )
-            github_request(
-                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
-                method='DELETE',
-                payload={
-                    'message': f'DOCS | Remove obsolete {old_path}',
-                    'sha': file_info['sha'],
-                },
-            )
-            logger.info('Deleted %s/%s', repo_name, old_path)
             changed_paths.append(f'{repo_name}/{old_path}')
+            tree_entries.append({
+                'path': old_path,
+                'mode': '100644',
+                'type': 'blob',
+                'sha': None,
+            })
 
-    # 2. Create or update desired files
     for rel_path, content in sorted(desired_files.items()):
-        api_url = f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{rel_path}'
-        current_sha: str | None = None
-        current_text: str | None = None
-        if rel_path in existing_shas:
-            file_info = github_request(api_url)
-            current_sha = file_info.get('sha')
-            raw_b64 = file_info.get('content', '')
-            current_text = base64.b64decode(raw_b64).decode('utf-8')
-
-        if current_text == content:
+        raw_bytes = content.encode('utf-8')
+        new_sha = _git_blob_sha(raw_bytes)
+        if existing_shas.get(rel_path) == new_sha:
             continue
-
-        if dry_run:
-            logger.info('[DRY-RUN] Would write %s/%s', repo_name, rel_path)
-            changed_paths.append(f'{repo_name}/{rel_path}')
-            continue
-
-        payload: dict[str, Any] = {
-            'message': f'DOCS | Update {rel_path}',
-            'content': base64.b64encode(content.encode('utf-8')).decode('ascii'),
-        }
-        if current_sha:
-            payload['sha'] = current_sha
-        github_request(api_url, method='PUT', payload=payload)
-        logger.info('Updated %s/%s', repo_name, rel_path)
         changed_paths.append(f'{repo_name}/{rel_path}')
+        tree_entries.append({
+            'path': rel_path,
+            'mode': '100644',
+            'type': 'blob',
+            'content': content,
+        })
 
+    if not tree_entries:
+        return []
+
+    if dry_run:
+        for target in changed_paths:
+            logger.info('[DRY-RUN] Would sync %s', target)
+        return changed_paths
+
+    new_tree = github_request(
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/trees',
+        method='POST',
+        payload={'base_tree': base_tree_sha, 'tree': tree_entries},
+    )
+    new_commit = github_request(
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/commits',
+        method='POST',
+        payload={
+            'message': f'DOCS | Sync {prefix_dir}/ ({len(tree_entries)} files)',
+            'tree': new_tree['sha'],
+            'parents': [head_commit_sha],
+        },
+    )
+    github_request(
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/refs/heads/{branch}',
+        method='PATCH',
+        payload={'sha': new_commit['sha']},
+    )
+    logger.info(
+        'Atomically synced %d file(s) in %s/%s/ (1 commit)',
+        len(tree_entries),
+        username,
+        repo_name,
+    )
     return changed_paths
