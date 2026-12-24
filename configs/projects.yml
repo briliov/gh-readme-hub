@@ -23,6 +23,8 @@ tags:
     - django
     - djangorest
     - fastapi
+    - flask
+    - aiohttp
     - postgresql
     - sqlalchemy
     - docker
