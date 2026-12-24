@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="89" height="30" role="img" aria-label="LXML">
   <rect x="0.5" y="0.5" width="88" height="29" rx="6" fill="#8b949e" fill-opacity="0.14" stroke="#8b949e" stroke-opacity="0.32" stroke-width="1" />
-  <svg x="12" y="7.5" width="15" height="15" viewBox="0 0 24 24"><path d="M8.7 16.6 4.1 12l4.6-4.6L7.3 6l-6 6 6 6 1.4-1.4zm6.6 0 4.6-4.6-4.6-4.6L16.7 6l6 6-6 6-1.4-1.4zM13.5 5l-3 14h2l3-14h-2z" fill="#7d8590" /></svg>
+  <svg x="12" y="7.5" width="15" height="15" viewBox="0 0 24 24"><path d="M8.7 16.6 4.1 12l4.6-4.6L7.3 6l-6 6 6 6 1.4-1.4zm6.6 0 4.6-4.6-4.6-4.6L16.7 6l6 6-6 6-1.4-1.4zM13.5 5l-3 14h2l3-14h-2z" fill="#d97706" /></svg>
   <text x="56.0" y="19" fill="#7d8590" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" font-weight="800" text-anchor="middle" letter-spacing="1.5">LXML</text>
 </svg>
