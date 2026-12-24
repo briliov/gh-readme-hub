@@ -211,7 +211,6 @@ def render_projects_table(
     for proj in projects:
         name = html.escape(str(proj.get('name', '')))
         repo_url = html.escape(str(proj.get('url') or proj.get('html_url') or ''))
-        homepage = proj.get('homepage')
         desc = html.escape(
             str(proj.get('description') or 'No description provided.'),
         )
@@ -222,9 +221,6 @@ def render_projects_table(
         for col in valid_cols:
             if col == 'project':
                 title = f'<a href="{repo_url}">{name}</a>'
-                if homepage:
-                    safe_home = html.escape(str(homepage))
-                    title += f'<br><sub><a href="{safe_home}">Live Demo</a></sub>'
                 rows.append(f'      <td>{title}</td>')
             elif col == 'description':
                 rows.append(f'      <td>{desc}</td>')
