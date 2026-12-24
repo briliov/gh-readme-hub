@@ -24,6 +24,7 @@ aliases:
 groups:
   Backend & Frameworks:
     - python
+    - pythonanywhere
     - django
     - djangorest
     - fastapi
@@ -35,16 +36,16 @@ groups:
     - pygame
 
   APIs & Integrations:
+    - requests
+    - httpx
     - openapi
     - swagger
-    - telegram
-    - vk
-    - disnake
     - jwt
     - oauth2
-    - httpx
-    - requests
     - postman
+    - disnake
+    - telegram
+    - vk
 
   Databases & Storage:
     - postgresql
@@ -54,18 +55,18 @@ groups:
     - sql
 
   Data & Scripting:
-    - pandas
     - beautifulsoup
-    - lxml
     - openpyxl
+    - lxml
+    - pandas
     - xlsxwriter
-    - powershell
 
   DevOps & Cloud:
-    - docker
-    - nginx
+    - git
     - github-actions
-    - pythonanywhere
+    - powershell
+    - nginx
+    - docker
 
   Frontend:
     - react
@@ -75,15 +76,11 @@ groups:
     - bootstrap
 
   Tools & Ecosystem:
-    - git
     - ruff
     - markdown
 
-  Unsorted:
-    []
+  Unsorted: []
 
-unresolved:
-  {}
+unresolved: {}
 
-unlinked_repos:
-  {}
+unlinked_repos: {}
