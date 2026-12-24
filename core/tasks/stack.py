@@ -36,7 +36,6 @@ logger = logging.getLogger(__name__)
 
 UNSORTED_GROUP_NAME: str = 'Unsorted'
 
-
 def load_stack_config() -> tuple[
     set[str], dict[str, str], dict[str, list[str]],
 ]:
@@ -54,17 +53,14 @@ def load_stack_config() -> tuple[
     }
     return ignore, aliases, groups
 
-
 def format_stack_yaml(payload: dict[str, Any]) -> str:
     """Render stack.yml with blank lines between sections, groups, and repos."""
     lines: list[str] = []
 
-    # 1. ignore
     lines.append('ignore:')
     for item in payload.get('ignore') or []:
         lines.append(f'  - {item}')
 
-    # 2. aliases
     lines.extend(['', 'aliases:'])
     aliases = payload.get('aliases') or {}
     if aliases:
@@ -73,7 +69,6 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
     else:
         lines.append('  {}')
 
-    # 3. groups
     lines.extend(['', 'groups:'])
     for idx, (grp, items) in enumerate((payload.get('groups') or {}).items()):
         if idx > 0:
@@ -85,7 +80,6 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
         else:
             lines.append('    []')
 
-    # 4. unresolved (missing icons grouped by repository URL)
     lines.extend(['', 'unresolved:'])
     unresolved = payload.get('unresolved') or {}
     if unresolved:
@@ -98,7 +92,6 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
     else:
         lines.append('  {}')
 
-    # 5. unlinked_repos (owned repos missing TECH_STACK anchor markers)
     lines.extend(['', 'unlinked_repos:'])
     unlinked = payload.get('unlinked_repos') or {}
     if unlinked:
@@ -115,7 +108,6 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
         lines.append('  {}')
 
     return chr(10).join(lines) + chr(10)
-
 
 def sync_stack_config(
     username: str,
@@ -175,7 +167,6 @@ def sync_stack_config(
         len(unlinked_by_url),
     )
     return unsorted_topics
-
 
 def format_grouped_html(
     topics: list[str],
@@ -257,6 +248,9 @@ def format_grouped_html(
         return f'<h2>{heading}</h2>{chr(10)}{body}'
     return body
 
+def _is_truthy(val: str | None) -> bool:
+    """Return True if an anchor attribute string represents a boolean true."""
+    return (val or '').strip().lower() in ('true', '1', 'yes')
 
 def run(*, dry_run: bool = False) -> TaskResult:
     """Generate SVG badges, audit anchors, sync stack.yml, and update READMEs."""
@@ -328,8 +322,8 @@ def run(*, dry_run: bool = False) -> TaskResult:
             base_asset_prefix=raw_base,
             heading=opts.get('heading'),
             layout=opts.get('layout', 'table'),
-            collapsible=opts.get('collapsible', '').lower() in ('true', '1', 'yes'),
-            is_open=opts.get('open', '').lower() in ('true', '1', 'yes'),
+            collapsible=_is_truthy(opts.get('collapsible')),
+            is_open=_is_truthy(opts.get('open')),
         ),
         STACK_START_MARKER,
         STACK_END_MARKER,
@@ -352,30 +346,9 @@ def run(*, dry_run: bool = False) -> TaskResult:
                 base_asset_prefix=raw_base,
                 heading=opts.get('heading'),
                 layout=opts.get('layout', 'table'),
-                collapsible=opts.get('collapsible', '').lower() in ('true', '1', 'yes'),
-                is_open=opts.get('open', '').lower() in ('true', '1', 'yes'),
+                collapsible=_is_truthy(opts.get('collapsible')),
+                is_open=_is_truthy(opts.get('open')),
             ),
-            STACK_START_MARKER,
-            STACK_END_MARKER,
-            dry_run=dry_run,
-        )
-        if profile_status == 'updated':
-            updated_targets.append(f'{username}/README.md')
-
-    for repo_name, topics in repo_topics.items():
-        if repo_name == 'gh-readme-hub':
-            continue
-        repo_html = format_grouped_html(
-            topics,
-            valid_topics,
-            username,
-            groups,
-            base_asset_prefix=raw_base,
-        )
-        status = update_remote_repo_readme(
-            username,
-            repo_name,
-            repo_html,
             STACK_START_MARKER,
             STACK_END_MARKER,
             dry_run=dry_run,
