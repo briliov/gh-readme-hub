@@ -11,6 +11,7 @@ import subprocess
 import urllib.error
 import urllib.request
 from collections import defaultdict
+from collections.abc import Callable
 from typing import Any
 
 from core.constants import (
@@ -20,7 +21,7 @@ from core.constants import (
     REPO_ROOT,
     TOKEN,
 )
-from core.utils.injector import inject_block
+from core.utils.injector import extract_anchor_options, inject_block
 
 logger = logging.getLogger(__name__)
 
@@ -174,7 +175,7 @@ def collect_topics_data(
 def update_remote_repo_readme(
     username: str,
     repo_name: str,
-    new_block: str,
+    new_block: str | Callable[[dict[str, str]], str],
     start_marker: str,
     end_marker: str,
     *,
@@ -192,8 +193,26 @@ def update_remote_repo_readme(
 
     raw_b64 = file_info.get('content', '')
     current_text = base64.b64decode(raw_b64).decode('utf-8')
+
+    if callable(new_block):
+        anchor_name = (
+            start_marker.removeprefix('<!--')
+            .removesuffix('-->')
+            .strip()
+            .removesuffix(':START')
+            .strip()
+        )
+        options = extract_anchor_options(current_text, anchor_name)
+        if options is None:
+            return 'missing_anchor'
+        rendered_block = new_block(options)
+    else:
+        rendered_block = new_block
+
     try:
-        updated_text = inject_block(current_text, new_block, start_marker, end_marker)
+        updated_text = inject_block(
+            current_text, rendered_block, start_marker, end_marker,
+        )
     except ValueError:
         return 'missing_anchor'
 

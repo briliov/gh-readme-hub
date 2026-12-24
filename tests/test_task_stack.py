@@ -112,3 +112,44 @@ def test_stack_run_syncs_unsorted_and_unresolved_to_config(
         f'{stack.GITHUB_WEB_URL}/briliov/repo-a': ['celery', 'python', 'showcase'],
         expected_url: ['unknown-tech'],
     }
+
+def test_format_grouped_html_collapsible_spoiler() -> None:
+    """Verify collapsible=True wraps content in <details> and hides when empty."""
+    valid = {'python': 'PYTHON'}
+    groups = {'Languages': ['python']}
+
+    closed_html = stack.format_grouped_html(
+        ['python'],
+        valid,
+        'briliov',
+        groups,
+        base_asset_prefix='./',
+        heading='Tech Stack',
+        layout='inline',
+        collapsible=True,
+    )
+    assert closed_html.startswith('<details>\n  <summary><b>Tech Stack</b></summary>')
+    assert closed_html.endswith('</details>')
+
+    open_html = stack.format_grouped_html(
+        ['python'],
+        valid,
+        'briliov',
+        groups,
+        base_asset_prefix='./',
+        heading='Tech Stack',
+        collapsible=True,
+        is_open=True,
+    )
+    assert open_html.startswith('<details open>')
+
+    empty_html = stack.format_grouped_html(
+        ['unknown'],
+        valid,
+        'briliov',
+        groups,
+        base_asset_prefix='./',
+        heading='Tech Stack',
+        collapsible=True,
+    )
+    assert empty_html == ''

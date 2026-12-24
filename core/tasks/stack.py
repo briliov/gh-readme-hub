@@ -183,8 +183,13 @@ def format_grouped_html(
     username: str,
     groups: dict[str, list[str]],
     base_asset_prefix: str,
+    *,
+    heading: str | None = None,
+    layout: str = 'table',
+    collapsible: bool = False,
+    is_open: bool = False,
 ) -> str:
-    """Format compact HTML badge table grouped by stack.yml categories."""
+    """Format HTML tech stack block honoring anchor attributes."""
     rendered_items: dict[str, str] = {}
 
     for topic in topics:
@@ -212,23 +217,45 @@ def format_grouped_html(
 
     ordered_groups = [g for g in groups if g != UNSORTED_GROUP_NAME]
 
-    rows: list[str] = []
-    for grp in ordered_groups:
-        items = grouped_blocks.get(grp)
-        if not items:
-            continue
-        badges_line = '\n'.join(f'      {item}' for item in items)
-        rows.append(
-            f'  <tr>\n'
-            f'    <td width="220"><b>{grp}</b></td>\n'
-            f'    <td>\n{badges_line}\n    </td>\n'
-            f'  </tr>',
+    if layout == 'inline':
+        flat_badges: list[str] = []
+        for grp in ordered_groups:
+            flat_badges.extend(grouped_blocks.get(grp) or [])
+        if not flat_badges:
+            return ''
+        badges_str = chr(10).join(f'  {item}' for item in flat_badges)
+        body = f'<p>{chr(10)}{badges_str}{chr(10)}</p>'
+    else:
+        rows: list[str] = []
+        for grp in ordered_groups:
+            items = grouped_blocks.get(grp)
+            if not items:
+                continue
+            badges_line = chr(10).join(f'      {item}' for item in items)
+            rows.append(
+                f'  <tr>{chr(10)}'
+                f'    <td width="220"><b>{grp}</b></td>{chr(10)}'
+                f'    <td>{chr(10)}{badges_line}{chr(10)}    </td>{chr(10)}'
+                f'  </tr>',
+            )
+        if not rows:
+            return ''
+        body = f'<table>{chr(10)}' + chr(10).join(rows) + f'{chr(10)}</table>'
+
+    if collapsible:
+        summary_title = heading or 'Tech Stack'
+        open_attr = ' open' if is_open else ''
+        return (
+            f'<details{open_attr}>{chr(10)}'
+            f'  <summary><b>{summary_title}</b></summary>{chr(10)}'
+            f'  <br>{chr(10)}'
+            f'{body}{chr(10)}'
+            f'</details>'
         )
 
-    if not rows:
-        return ''
-
-    return '<table>\n' + '\n'.join(rows) + '\n</table>'
+    if heading:
+        return f'<h2>{heading}</h2>{chr(10)}{body}'
+    return body
 
 
 def run(*, dry_run: bool = False) -> TaskResult:
@@ -290,18 +317,44 @@ def run(*, dry_run: bool = False) -> TaskResult:
     unlinked_repos: dict[str, list[str]] = {}
     raw_base = f'{RAW_GITHUB_URL}/{username}/gh-readme-hub/master/'
 
-    profile_html = format_grouped_html(
-        list(topic_repos.keys()),
-        valid_topics,
+    profile_status = update_remote_repo_readme(
         username,
-        groups,
-        base_asset_prefix=raw_base,
+        username,
+        lambda opts: format_grouped_html(
+            list(topic_repos.keys()),
+            valid_topics,
+            username,
+            groups,
+            base_asset_prefix=raw_base,
+            heading=opts.get('heading'),
+            layout=opts.get('layout', 'table'),
+            collapsible=opts.get('collapsible', '').lower() in ('true', '1', 'yes'),
+            is_open=opts.get('open', '').lower() in ('true', '1', 'yes'),
+        ),
+        STACK_START_MARKER,
+        STACK_END_MARKER,
+        dry_run=dry_run,
     )
-    if profile_html:
-        profile_status = update_remote_repo_readme(
+    if profile_status == 'updated':
+        updated_targets.append(f'{username}/README.md')
+
+    for repo_name, topics in repo_topics.items():
+        if repo_name == 'gh-readme-hub':
+            continue
+        status = update_remote_repo_readme(
             username,
-            username,
-            profile_html,
+            repo_name,
+            lambda opts, t=topics: format_grouped_html(
+                t,
+                valid_topics,
+                username,
+                groups,
+                base_asset_prefix=raw_base,
+                heading=opts.get('heading'),
+                layout=opts.get('layout', 'table'),
+                collapsible=opts.get('collapsible', '').lower() in ('true', '1', 'yes'),
+                is_open=opts.get('open', '').lower() in ('true', '1', 'yes'),
+            ),
             STACK_START_MARKER,
             STACK_END_MARKER,
             dry_run=dry_run,
