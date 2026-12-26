@@ -81,13 +81,33 @@ groups:
 
   Unsorted:
     - automation
+    - dotenv
     - javascript
     - json
+    - scrapy
     - svg
     - yaml
 
 unresolved:
-  {}
+  https://github.com/briliov/practicum-bs4-parser-pep:
+    - beautifulsoup4
+    - pep8
+    - web-scraping
+
+  https://github.com/briliov/practicum-docker-kittygram:
+    - django-rest-framework
+    - postrgesql
+
+  https://github.com/briliov/practicum-homework-bot:
+    - logging
+    - python-telegram-bot
+    - telegram-bot
+
+  https://github.com/briliov/practicum-qrkot:
+    - asyncio
+
+  https://github.com/briliov/practicum-scrapy-parser-pep:
+    - csv
 
 unlinked_repos:
   https://github.com/briliov/egorbriliov.github.io:
@@ -95,3 +115,58 @@ unlinked_repos:
     - javascript
     - json
     - showcase
+
+  https://github.com/briliov/practicum-bs4-parser-pep:
+    - beautifulsoup4
+    - cli
+    - flake8
+    - lxml
+    - parser
+    - pep8
+    - pytest
+    - python
+    - requests
+    - web-scraping
+
+  https://github.com/briliov/practicum-docker-kittygram:
+    - django
+    - django-rest-framework
+    - docker
+    - git
+    - github-actions
+    - jwt
+    - markdown
+    - nginx
+    - postrgesql
+    - powershell
+    - pytest
+    - python
+    - swagger
+
+  https://github.com/briliov/practicum-homework-bot:
+    - dotenv
+    - logging
+    - python
+    - python-telegram-bot
+    - requests
+    - rest-api
+    - telegram
+    - telegram-bot
+
+  https://github.com/briliov/practicum-qrkot:
+    - alembic
+    - asyncio
+    - fastapi
+    - jwt
+    - pydantic
+    - pytest
+    - python
+    - sqlalchemy
+    - sqlite
+
+  https://github.com/briliov/practicum-scrapy-parser-pep:
+    - csv
+    - pep
+    - pytest
+    - python
+    - scrapy
