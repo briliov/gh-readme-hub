@@ -4,6 +4,7 @@ display:
   sort_by: stargazers_count
   descending: true
   show_lines: true
+  expand: true
   columns:
     - id: name
       field: name
@@ -12,20 +13,22 @@ display:
       justify: left
       no_wrap: true
 
+    - id: type
+      field: fork
+      header: Type
+      type: repo_type
+      style: white
+      justify: center
+      no_wrap: true
+
     - id: description
       field: description
       header: Description
       style: white
       justify: left
-      no_wrap: false
+      ratio: 3
+      overflow: fold
       empty: '[dim]— no description —[/dim]'
-
-    - id: language
-      field: language
-      header: Language
-      style: magenta
-      justify: center
-      no_wrap: true
 
     - id: topics
       field: topics
@@ -34,7 +37,8 @@ display:
       separator: ', '
       style: cyan
       justify: left
-      no_wrap: false
+      ratio: 2
+      overflow: fold
 
     - id: stars
       field: stargazers_count
@@ -58,5 +62,6 @@ filters:
     - practicum
   languages: []
   topics: []
-  include_archived: false
+  include_forks: true
+  include_archived: true
   limit: null
