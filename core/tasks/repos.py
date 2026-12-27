@@ -62,6 +62,7 @@ class ReposQuery:
     languages: list[str] | None = None
     topics: list[str] | None = None
     sort_by: str | None = None
+    descending: bool | None = None
     limit: int | None = None
     columns: list[str] | None = None
     no_filters: bool = False

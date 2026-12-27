@@ -99,6 +99,21 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Ignore filter rules from configs/repos.yml.",
     )
+    order_group = repo_group.add_mutually_exclusive_group()
+    order_group.add_argument(
+        "--asc",
+        action="store_const",
+        const=False,
+        dest="descending",
+        help="Sort results in ascending order (A-Z, 0-9).",
+    )
+    order_group.add_argument(
+        "--desc",
+        action="store_const",
+        const=True,
+        dest="descending",
+        help="Sort results in descending order (Z-A, 9-0).",
+    )
     return parser.parse_args()
 
 
@@ -111,6 +126,7 @@ def build_repos_query(args: argparse.Namespace) -> ReposQuery:
         languages=args.lang,
         topics=args.topic,
         sort_by=args.sort,
+        descending=args.descending,
         limit=args.limit,
         columns=args.cols,
         no_filters=args.no_filters,
