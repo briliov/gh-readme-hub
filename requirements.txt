@@ -1,13 +1,4 @@
-flake8==7.5.0
--e git+https://github.com/briliov/gh-readme-hub.git@37417ab1ee4b1bfd3f1bf53acbdfd6a428beaf0d#egg=gh_readme_hub
-markdown-it-py==4.4.0
-mccabe==0.7.0
-mdurl==0.1.2
-pillow==13.0.0
-pycodestyle==2.15.0
-pyflakes==4.1.0
-Pygments==2.21.1
-PyYAML==6.0.5
-rich==15.0.0
-ruff==0.17.8
-tabulate==0.10.0
+-e .
+pillow>=10.0.0
+pyyaml>=6.0.0
+rich>=13.0.0

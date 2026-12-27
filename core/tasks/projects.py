@@ -42,6 +42,7 @@ _DEFAULT_STATUSES: dict[str, str] = {
     'wip': 'In Progress',
 }
 
+
 def load_projects_config() -> dict[str, Any]:
     """Load hierarchical project showcase rules from configs/projects.yml."""
     if not PROJECTS_CONFIG_PATH.is_file():
@@ -50,6 +51,7 @@ def load_projects_config() -> dict[str, Any]:
         'tags': {},
     }
 
+
 def _as_list(val: Any) -> list[str]:
     """Normalize a string or list into a clean list of strings."""
     if not val:
@@ -57,6 +59,7 @@ def _as_list(val: Any) -> list[str]:
     if isinstance(val, str):
         return [val]
     return [str(x) for x in val]
+
 
 def _fetch_all_repos(
     username: str,
@@ -97,6 +100,7 @@ def _fetch_all_repos(
         repo['status'] = raw_status if raw_status in allowed_values else ''
     return repos
 
+
 def _matches_node(repo: dict[str, Any], node: dict[str, Any]) -> bool:
     """Return True if a repository satisfies node prefix/topics/exclude rules."""
     name = str(repo.get('name') or '')
@@ -122,6 +126,7 @@ def _matches_node(repo: dict[str, Any], node: dict[str, Any]) -> bool:
     topic_hit = bool(topics_wanted & repo_topics)
     return prefix_hit or topic_hit
 
+
 def filter_repos_for_node(
     repos: list[dict[str, Any]],
     node: dict[str, Any],
@@ -131,6 +136,7 @@ def filter_repos_for_node(
     limit = int(node.get('limit', default_limit))
     matched = [r for r in repos if _matches_node(r, node)]
     return matched[:limit]
+
 
 def _extract_key_stack(
     repos: list[dict[str, Any]],
@@ -159,6 +165,7 @@ def _extract_key_stack(
     ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
     return [topic for topic, _ in ranked[:top_n]]
 
+
 def _render_stack_cell(
     stack_topics: list[str],
     username: str,
@@ -180,6 +187,7 @@ def _render_stack_cell(
                 f'height="22" vspace="2" hspace="2"></a>',
             )
     return '\n      '.join(parts) if parts else '—'
+
 
 def render_projects_table(
     projects: list[dict[str, Any]],
@@ -245,6 +253,7 @@ def render_projects_table(
     rows.append('  </tbody>')
     return '<table>\n' + '\n'.join(rows) + '\n</table>'
 
+
 def render_directory_table(
     entries: list[dict[str, Any]],
     username: str,
@@ -276,11 +285,14 @@ def render_directory_table(
         desc = html.escape(entry['desc'] or '—')
         count = int(entry['count'])
         count_label = f'{count} project{"s" if count != 1 else ""}'
-        rows.extend([
-            '    <tr>',
-            f'      <td><a href="{url}">{title}</a> <sub>[{count_label}]</sub></td>',
-            f'      <td>{desc}</td>',
-        ])
+        rows.extend(
+            [
+                '    <tr>',
+                f'      <td><a href="{url}">{title}</a> '
+                f'<sub>[{count_label}]</sub></td>',
+                f'      <td>{desc}</td>',
+            ]
+        )
         if has_key_stack:
             stack_html = _render_stack_cell(
                 list(entry.get('key_stack') or []),
@@ -291,6 +303,7 @@ def render_directory_table(
         rows.append('    </tr>')
     rows.append('  </tbody>')
     return '<table>\n' + '\n'.join(rows) + '\n</table>'
+
 
 def _build_breadcrumbs(
     slug_path: list[str],
@@ -312,10 +325,12 @@ def _build_breadcrumbs(
         crumbs.append(f'[{label}]({rel_up}README.md)')
 
     current_label = titles_by_path.get(
-        tuple(slug_path), slug_path[-1].replace('-', ' ').title(),
+        tuple(slug_path),
+        slug_path[-1].replace('-', ' ').title(),
     )
     crumbs.append(f'**{current_label}**')
     return ' / '.join(crumbs)
+
 
 def _format_page_document(
     breadcrumbs: str,
@@ -330,6 +345,7 @@ def _format_page_document(
     lines.extend(['## Projects', '', body_html, ''])
     return '\n'.join(lines)
 
+
 def _register_node_page(
     slug_path: list[str],
     title: str,
@@ -343,8 +359,12 @@ def _register_node_page(
     rel_path = f'projects/{"/".join(slug_path)}/README.md'
     breadcrumbs = _build_breadcrumbs(slug_path, titles_by_path)
     remote_files[rel_path] = _format_page_document(
-        breadcrumbs, title, desc, body_html,
+        breadcrumbs,
+        title,
+        desc,
+        body_html,
     )
+
 
 def build_node_tree(
     slug_path: list[str],
@@ -404,9 +424,7 @@ def build_node_tree(
         if child_node.get('other'):
             matched_for_child = list(remaining)
         else:
-            matched_for_child = [
-                r for r in remaining if _matches_node(r, child_node)
-            ]
+            matched_for_child = [r for r in remaining if _matches_node(r, child_node)]
             matched_names = {r['name'] for r in matched_for_child}
             remaining = [r for r in remaining if r['name'] not in matched_names]
 
@@ -426,22 +444,28 @@ def build_node_tree(
             continue
 
         key_stack = _extract_key_stack(
-            child_repos, child_node, auto_key_stack=auto_key_stack,
+            child_repos,
+            child_node,
+            auto_key_stack=auto_key_stack,
         )
-        page_entries.append({
-            'title': child_title,
-            'url': f'{child_slug}/README.md',
-            'desc': child_desc,
-            'count': len(child_repos),
-            'key_stack': key_stack,
-        })
-        anchor_entries.append({
-            'title': child_title,
-            'url': f'projects/{"/".join(child_path)}/README.md',
-            'desc': child_desc,
-            'count': len(child_repos),
-            'key_stack': key_stack,
-        })
+        page_entries.append(
+            {
+                'title': child_title,
+                'url': f'{child_slug}/README.md',
+                'desc': child_desc,
+                'count': len(child_repos),
+                'key_stack': key_stack,
+            }
+        )
+        anchor_entries.append(
+            {
+                'title': child_title,
+                'url': f'projects/{"/".join(child_path)}/README.md',
+                'desc': child_desc,
+                'count': len(child_repos),
+                'key_stack': key_stack,
+            }
+        )
         collected_repos.extend(child_repos)
 
     page_dir_html = render_directory_table(page_entries, username, raw_base)
@@ -468,13 +492,16 @@ def build_node_tree(
             'desc': desc,
             'count': len(collected_repos),
             'key_stack': _extract_key_stack(
-                collected_repos, node, auto_key_stack=auto_key_stack,
+                collected_repos,
+                node,
+                auto_key_stack=auto_key_stack,
             ),
         },
     ]
     return render_directory_table(self_entry, username, raw_base), collected_repos
 
-def run(*, dry_run: bool = False) -> TaskResult:
+
+def run(*, dry_run: bool = False, **_kwargs: Any) -> TaskResult:
     """Build project tables and emit nested README pages inside target repo."""
     username = get_username()
     raw_cfg = load_projects_config()
@@ -517,15 +544,19 @@ def run(*, dry_run: bool = False) -> TaskResult:
         rendered_by_tag[tag] = html_block
         if html_block and matched_repos:
             total_matched += len(matched_repos)
-            root_entries.append({
-                'title': titles_by_path[(tag,)],
-                'url': f'{tag}/README.md',
-                'desc': str(node.get('desc') or '').strip(),
-                'count': len(matched_repos),
-                'key_stack': _extract_key_stack(
-                    matched_repos, node, auto_key_stack=auto_key_stack,
-                ),
-            })
+            root_entries.append(
+                {
+                    'title': titles_by_path[(tag,)],
+                    'url': f'{tag}/README.md',
+                    'desc': str(node.get('desc') or '').strip(),
+                    'count': len(matched_repos),
+                    'key_stack': _extract_key_stack(
+                        matched_repos,
+                        node,
+                        auto_key_stack=auto_key_stack,
+                    ),
+                }
+            )
 
     if root_entries:
         root_table = render_directory_table(root_entries, username, raw_base)

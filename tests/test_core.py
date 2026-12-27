@@ -24,8 +24,7 @@ def test_inject_block_replaces_content_between_markers() -> None:
         '<!-- TEST:END -->',
     )
     assert (
-        result
-        == 'Header\n<!-- TEST:START -->\n<p>new</p>\n<!-- TEST:END -->\nFooter'
+        result == 'Header\n<!-- TEST:START -->\n<p>new</p>\n<!-- TEST:END -->\nFooter'
     )
 
 
@@ -233,6 +232,7 @@ def test_main_handles_task_exception_and_exits_nonzero(
     assert data[0]['status'] == 'failed'
     assert 'boom' in data[0]['details']['error']
 
+
 def test_inject_block_preserves_anchor_attributes_and_clears_empty() -> None:
     """Verify attributes on START marker are parsed, preserved, and empty collapses."""
     source = (
@@ -255,7 +255,10 @@ def test_inject_block_preserves_anchor_attributes_and_clears_empty() -> None:
     assert '<h2>Tech Stack</h2>' in updated
 
     cleared = injector.inject_block(
-        updated, '', '<!-- TECH_STACK:START -->', '<!-- TECH_STACK:END -->',
+        updated,
+        '',
+        '<!-- TECH_STACK:START -->',
+        '<!-- TECH_STACK:END -->',
     )
     assert (
         '<!-- TECH_STACK:START heading="Tech Stack" layout="inline" -->\n'

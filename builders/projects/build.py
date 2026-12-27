@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 USER_CONFIG_PATH = REPO_ROOT / 'projects_config.json'
 API_ENDPOINT = 'https://api.github.com/users/{username}/repos?type=owner&per_page=100'
 
+
 def resolve_username(config_username: str | None = None) -> str:
     """Resolve target GitHub username from config, CI env, git remote, or git user."""
     if config_username:
@@ -50,9 +51,10 @@ def resolve_username(config_username: str | None = None) -> str:
         pass
 
     sys.exit(
-            'Error: Target GitHub username is required. '
-            'Pass -u <username> or set it in config.',
-        )
+        'Error: Target GitHub username is required. '
+        'Pass -u <username> or set it in config.',
+    )
+
 
 def load_merged_config(explicit_path: Path | None = None) -> dict[str, Any]:
     """Load default config and merge user overrides if available."""
@@ -76,6 +78,7 @@ def load_merged_config(explicit_path: Path | None = None) -> dict[str, Any]:
 
     return base_cfg
 
+
 def fetch_public_repos(
     username: str,
     token: str | None = None,
@@ -94,6 +97,7 @@ def fetch_public_repos(
     with urllib.request.urlopen(request, timeout=15) as response:
         payload = response.read().decode('utf-8')
     return json.loads(payload)
+
 
 def _extract_status_and_stack(
     topics: list[str],
@@ -123,6 +127,7 @@ def _extract_status_and_stack(
 
     return status, stack
 
+
 def _matches_repo(
     repo_name: str,
     topics: list[str],
@@ -141,6 +146,7 @@ def _matches_repo(
         checks.append(any(bool(topic_regex.search(t)) for t in topics))
 
     return all(checks) if mode == 'all' else any(checks)
+
 
 def _filter_and_sort(
     repos: list[dict[str, Any]],
@@ -193,6 +199,7 @@ def _filter_and_sort(
     filtered.sort(key=key_fn, reverse=(sort_by != 'name'))
     return filtered[:limit]
 
+
 def normalize_repo(
     repo: dict[str, Any],
     parsing_cfg: dict[str, Any],
@@ -216,6 +223,7 @@ def normalize_repo(
         'updated_at': repo.get('updated_at'),
         'pushed_at': repo.get('pushed_at'),
     }
+
 
 def collect_projects(
     config: dict[str, Any] | None = None,
@@ -246,14 +254,14 @@ def collect_projects(
         ignore_patterns = [re.compile(pat, re.IGNORECASE) for pat in raw_ignores if pat]
 
         results[query_id] = [
-            normalize_repo(repo, parsing_cfg, ignore_patterns)
-            for repo in matched_repos
+            normalize_repo(repo, parsing_cfg, ignore_patterns) for repo in matched_repos
         ]
 
     return {
         'username': username,
         'queries': results,
     }
+
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     """Parse CLI flags for data aggregation."""
@@ -263,18 +271,25 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument('-c', '--config', type=Path, help='Path to custom JSON config.')
     parser.add_argument('-u', '--user', help='Target GitHub username.')
     parser.add_argument(
-        '-n', '--name-pattern', help='Regex pattern for repository name.',
+        '-n',
+        '--name-pattern',
+        help='Regex pattern for repository name.',
     )
     parser.add_argument(
-        '-t', '--topic-pattern', help='Regex pattern for repository topics.',
+        '-t',
+        '--topic-pattern',
+        help='Regex pattern for repository topics.',
     )
     parser.add_argument(
-        '--match-mode', choices=['any', 'all'], help='Filter combination mode.',
+        '--match-mode',
+        choices=['any', 'all'],
+        help='Filter combination mode.',
     )
     parser.add_argument('-s', '--sort', choices=['updated', 'pushed', 'stars', 'name'])
     parser.add_argument('-m', '--max', type=int, help='Max items per query.')
     parser.add_argument('-o', '--out', type=Path, help='Output JSON file path.')
     return parser.parse_args(argv)
+
 
 def main() -> None:
     """CLI entry point."""
@@ -308,6 +323,7 @@ def main() -> None:
         return
 
     sys.stdout.write(f'{rendered_json}\n')
+
 
 if __name__ == '__main__':
     main()

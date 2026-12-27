@@ -20,7 +20,9 @@ class ExploreProvider(IconProvider):
     name = 'Explore'
 
     def fetch(
-        self, topic: str, brand_colors: dict[str, str],
+        self,
+        topic: str,
+        brand_colors: dict[str, str],
     ) -> IconResult | None:
         """Fetch an icon from GitHub Explore assets."""
         url = f'{EXPLORE_RAW_URL}/{topic}/{topic}.png'
@@ -30,7 +32,8 @@ class ExploreProvider(IconProvider):
                     return None
                 with Image.open(BytesIO(response.read())) as img:
                     resized = img.convert('RGBA').resize(
-                        ICON_SIZE, Image.Resampling.LANCZOS,
+                        ICON_SIZE,
+                        Image.Resampling.LANCZOS,
                     )
                     buffer = BytesIO()
                     resized.save(buffer, format='PNG', optimize=True)
@@ -47,6 +50,8 @@ class ExploreProvider(IconProvider):
             return None
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
             logger.warning(
-                'Error processing GitHub Explore icon for %s: %s', topic, exc,
+                'Error processing GitHub Explore icon for %s: %s',
+                topic,
+                exc,
             )
         return None

@@ -6,25 +6,27 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import yaml
-from rich import box
-from rich.console import Console
-from rich.table import Table
 
 from core.constants import REPOS_CONFIG_PATH
 from core.utils.github import fetch_user_repositories, get_username
-from core.utils.reporter import TaskResult, build_task_result
+from core.utils.reporter import (
+    RichColumnSpec,
+    TaskResult,
+    build_task_result,
+    print_rich_table,
+)
 
-DEFAULT_EMPTY_CELL: str = "[dim]—[/dim]"
-REQUIRED_COL_KEYS: tuple[str, ...] = ("id", "field", "header")
-VALID_JUSTIFY: tuple[str, ...] = ("left", "center", "right")
+DEFAULT_EMPTY_CELL: str = '[dim]—[/dim]'
+REQUIRED_COL_KEYS: tuple[str, ...] = ('id', 'field', 'header')
+VALID_JUSTIFY: tuple[str, ...] = ('left', 'center', 'right')
 VALID_COL_TYPES: tuple[str, ...] = (
-    "text",
-    "number",
-    "date",
-    "list",
-    "bool",
-    "size_kb",
-    "repo_type",
+    'text',
+    'number',
+    'date',
+    'list',
+    'bool',
+    'size_kb',
+    'repo_type',
 )
 
 
@@ -39,16 +41,16 @@ class ColumnDef:
     id: str
     field: str
     header: str
-    col_type: str = "text"
-    style: str = "white"
-    justify: str = "left"
+    col_type: str = 'text'
+    style: str = 'white'
+    justify: str = 'left'
     no_wrap: bool = False
     empty: str = DEFAULT_EMPTY_CELL
-    separator: str = ", "
+    separator: str = ', '
     width: int | None = None
     max_width: int | None = None
     ratio: int | None = None
-    overflow: str = "fold"
+    overflow: str = 'fold'
     link_field: str | None = None
 
 
@@ -72,9 +74,9 @@ class ReposQuery:
 class ReposConfig:
     """Normalized configuration loaded from configs/repos.yml."""
 
-    title: str = "GitHub Repositories Overview"
+    title: str = 'GitHub Repositories Overview'
     columns: list[ColumnDef] = field(default_factory=list)
-    sort_by: str = "stargazers_count"
+    sort_by: str = 'stargazers_count'
     descending: bool = True
     show_lines: bool = True
     expand: bool = True
@@ -90,25 +92,24 @@ def parse_column(raw_col: Any, index: int) -> ColumnDef:
     """Validate required fields, types, and choices for a YAML column."""
     if not isinstance(raw_col, dict):
         raise ReposConfigError(
-            f"display.columns[{index}] must be a mapping, "
-            f"got {type(raw_col).__name__}.",
+            f'display.columns[{index}] must be a mapping, '
+            f'got {type(raw_col).__name__}.',
         )
 
     missing = [key for key in REQUIRED_COL_KEYS if not raw_col.get(key)]
     if missing:
         raise ReposConfigError(
-            f"display.columns[{index}] missing required keys: "
-            f"{', '.join(missing)}.",
+            f'display.columns[{index}] missing required keys: {", ".join(missing)}.',
         )
 
-    col_id = str(raw_col["id"]).strip()
-    col_type = str(raw_col.get("type") or "text").strip()
+    col_id = str(raw_col['id']).strip()
+    col_type = str(raw_col.get('type') or 'text').strip()
     if col_type not in VALID_COL_TYPES:
         raise ReposConfigError(
             f"Column '{col_id}' has unsupported type '{col_type}'.",
         )
 
-    justify = str(raw_col.get("justify") or "left").strip()
+    justify = str(raw_col.get('justify') or 'left').strip()
     if justify not in VALID_JUSTIFY:
         raise ReposConfigError(
             f"Column '{col_id}' has invalid justify '{justify}'.",
@@ -116,40 +117,40 @@ def parse_column(raw_col: Any, index: int) -> ColumnDef:
 
     return ColumnDef(
         id=col_id,
-        field=str(raw_col["field"]).strip(),
-        header=str(raw_col["header"]).strip(),
+        field=str(raw_col['field']).strip(),
+        header=str(raw_col['header']).strip(),
         col_type=col_type,
-        style=str(raw_col.get("style") or "white"),
+        style=str(raw_col.get('style') or 'white'),
         justify=justify,
-        no_wrap=bool(raw_col.get("no_wrap", False)),
-        empty=str(raw_col.get("empty") or DEFAULT_EMPTY_CELL),
-        separator=str(raw_col.get("separator") or ", "),
-        width=raw_col.get("width"),
-        max_width=raw_col.get("max_width"),
-        ratio=raw_col.get("ratio"),
-        overflow=str(raw_col.get("overflow") or "fold"),
-        link_field=raw_col.get("link_field"),
+        no_wrap=bool(raw_col.get('no_wrap', False)),
+        empty=str(raw_col.get('empty') or DEFAULT_EMPTY_CELL),
+        separator=str(raw_col.get('separator') or ', '),
+        width=raw_col.get('width'),
+        max_width=raw_col.get('max_width'),
+        ratio=raw_col.get('ratio'),
+        overflow=str(raw_col.get('overflow') or 'fold'),
+        link_field=raw_col.get('link_field'),
     )
 
 
 def load_repos_config() -> ReposConfig:
     """Load and validate display schema and filter rules from repos.yml."""
     if not REPOS_CONFIG_PATH.is_file():
-        raise ReposConfigError(f"Config file not found: {REPOS_CONFIG_PATH}")
+        raise ReposConfigError(f'Config file not found: {REPOS_CONFIG_PATH}')
 
     try:
-        raw = yaml.safe_load(REPOS_CONFIG_PATH.read_text(encoding="utf-8"))
+        raw = yaml.safe_load(REPOS_CONFIG_PATH.read_text(encoding='utf-8'))
     except yaml.YAMLError as exc:
-        raise ReposConfigError(f"Failed to parse YAML: {exc}") from exc
+        raise ReposConfigError(f'Failed to parse YAML: {exc}') from exc
 
     if not isinstance(raw, dict):
-        raise ReposConfigError("repos.yml must be a YAML mapping.")
+        raise ReposConfigError('repos.yml must be a YAML mapping.')
 
-    disp = raw.get("display")
+    disp = raw.get('display')
     if not isinstance(disp, dict):
         raise ReposConfigError("Missing or invalid 'display' section.")
 
-    raw_cols = disp.get("columns")
+    raw_cols = disp.get('columns')
     if not isinstance(raw_cols, list) or not raw_cols:
         raise ReposConfigError("'display.columns' must be a non-empty list.")
 
@@ -160,23 +161,23 @@ def load_repos_config() -> ReposConfig:
             raise ReposConfigError(f"Duplicate column id '{col.id}'.")
         seen_ids.add(col.id)
 
-    flt = raw.get("filters") or {}
+    flt = raw.get('filters') or {}
     if not isinstance(flt, dict):
         raise ReposConfigError("'filters' section must be a YAML mapping.")
 
     return ReposConfig(
-        title=str(disp.get("title") or "GitHub Repositories Overview"),
+        title=str(disp.get('title') or 'GitHub Repositories Overview'),
         columns=columns,
-        sort_by=str(disp.get("sort_by") or "stargazers_count"),
-        descending=bool(disp.get("descending", True)),
-        show_lines=bool(disp.get("show_lines", True)),
-        expand=bool(disp.get("expand", True)),
-        include=[str(x).lower() for x in (flt.get("include") or [])],
-        exclude=[str(x).lower() for x in (flt.get("exclude") or [])],
-        repo_types=[str(x).lower() for x in (flt.get("types") or [])],
-        languages=[str(x).lower() for x in (flt.get("languages") or [])],
-        topics=[str(x).lower() for x in (flt.get("topics") or [])],
-        limit=flt.get("limit"),
+        sort_by=str(disp.get('sort_by') or 'stargazers_count'),
+        descending=bool(disp.get('descending', True)),
+        show_lines=bool(disp.get('show_lines', True)),
+        expand=bool(disp.get('expand', True)),
+        include=[str(x).lower() for x in (flt.get('include') or [])],
+        exclude=[str(x).lower() for x in (flt.get('exclude') or [])],
+        repo_types=[str(x).lower() for x in (flt.get('types') or [])],
+        languages=[str(x).lower() for x in (flt.get('languages') or [])],
+        topics=[str(x).lower() for x in (flt.get('topics') or [])],
+        limit=flt.get('limit'),
     )
 
 
@@ -185,7 +186,7 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
     if query is None:
         return cfg
 
-    list_fields = ("include", "exclude", "repo_types", "languages", "topics")
+    list_fields = ('include', 'exclude', 'repo_types', 'languages', 'topics')
     if query.no_filters:
         for attr in list_fields:
             setattr(cfg, attr, [])
@@ -196,7 +197,7 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
         if val is not None:
             setattr(cfg, attr, [item.lower() for item in val])
 
-    for attr in ("sort_by", "limit"):
+    for attr in ('sort_by', 'limit'):
         val = getattr(query, attr)
         if val is not None:
             setattr(cfg, attr, val)
@@ -208,7 +209,7 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
             or ColumnDef(
                 id=col_id,
                 field=col_id,
-                header=col_id.replace("_", " ").title(),
+                header=col_id.replace('_', ' ').title(),
             )
             for col_id in query.columns
         ]
@@ -219,7 +220,7 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
 def resolve_field(data: dict[str, Any], path: str) -> Any:
     """Resolve top-level or dot-separated nested keys in repository dict."""
     current: Any = data
-    for part in path.split("."):
+    for part in path.split('.'):
         if isinstance(current, dict):
             current = current.get(part)
         else:
@@ -229,56 +230,54 @@ def resolve_field(data: dict[str, Any], path: str) -> Any:
 
 def get_repo_types(repo: dict[str, Any]) -> set[str]:
     """Return normalized GitHub type tags matching GitHub UI filters."""
-    tags: set[str] = {"all"}
-    tags.add("private" if repo.get("private") else "public")
-    tags.add("forks" if repo.get("fork") else "sources")
-    if repo.get("archived"):
-        tags.add("archived")
-    if repo.get("is_template"):
-        tags.add("templates")
-    if repo.get("mirror_url"):
-        tags.add("mirrors")
+    tags: set[str] = {'all'}
+    tags.add('private' if repo.get('private') else 'public')
+    tags.add('forks' if repo.get('fork') else 'sources')
+    if repo.get('archived'):
+        tags.add('archived')
+    if repo.get('is_template'):
+        tags.add('templates')
+    if repo.get('mirror_url'):
+        tags.add('mirrors')
     return tags
 
 
 def format_repo_type(repo: dict[str, Any]) -> str:
     """Build human-readable repository type label from API flags."""
     tags: list[str] = [
-        "[red]Private[/red]"
-        if repo.get("private")
-        else "[green]Public[/green]",
+        '[red]Private[/red]' if repo.get('private') else '[green]Public[/green]',
     ]
     tags.append(
-        "[yellow]Fork[/yellow]" if repo.get("fork") else "[blue]Source[/blue]",
+        '[yellow]Fork[/yellow]' if repo.get('fork') else '[blue]Source[/blue]',
     )
-    if repo.get("archived"):
-        tags.append("[dim]Archived[/dim]")
-    if repo.get("is_template"):
-        tags.append("[magenta]Template[/magenta]")
-    if repo.get("mirror_url"):
-        tags.append("[cyan]Mirror[/cyan]")
-    return " · ".join(tags)
+    if repo.get('archived'):
+        tags.append('[dim]Archived[/dim]')
+    if repo.get('is_template'):
+        tags.append('[magenta]Template[/magenta]')
+    if repo.get('mirror_url'):
+        tags.append('[cyan]Mirror[/cyan]')
+    return ' · '.join(tags)
 
 
 def format_cell(repo: dict[str, Any], col: ColumnDef) -> str:
     """Format a repository field according to its declarative ColumnDef."""
-    if col.col_type == "repo_type":
+    if col.col_type == 'repo_type':
         return format_repo_type(repo)
 
     val = resolve_field(repo, col.field)
-    if val is None or val == "" or val == []:
+    if val is None or val == '' or val == []:
         return col.empty
 
-    if col.col_type == "list" and isinstance(val, list):
+    if col.col_type == 'list' and isinstance(val, list):
         items = [str(item) for item in val if item is not None]
-        rendered = col.separator.join(items) if items else ""
-    elif col.col_type == "date":
+        rendered = col.separator.join(items) if items else ''
+    elif col.col_type == 'date':
         rendered = str(val)[:10]
-    elif col.col_type == "bool":
-        rendered = "Yes" if bool(val) else "No"
-    elif col.col_type == "size_kb":
+    elif col.col_type == 'bool':
+        rendered = 'Yes' if bool(val) else 'No'
+    elif col.col_type == 'size_kb':
         kb = int(val)
-        rendered = f"{kb / 1024:.1f} MB" if kb >= 1024 else f"{kb} KB"
+        rendered = f'{kb / 1024:.1f} MB' if kb >= 1024 else f'{kb} KB'
     else:
         rendered = str(val).strip()
 
@@ -287,7 +286,7 @@ def format_cell(repo: dict[str, Any], col: ColumnDef) -> str:
     if col.link_field:
         url = resolve_field(repo, col.link_field)
         if url:
-            return f"[link={url}]{rendered}[/link]"
+            return f'[link={url}]{rendered}[/link]'
     return rendered
 
 
@@ -301,9 +300,9 @@ def filter_repositories(
         if cfg.repo_types and not (get_repo_types(repo) & set(cfg.repo_types)):
             continue
 
-        name = str(repo.get("name", "")).lower()
-        lang = str(repo.get("language") or "").lower()
-        topics = [str(t).lower() for t in (repo.get("topics") or [])]
+        name = str(repo.get('name', '')).lower()
+        lang = str(repo.get('language') or '').lower()
+        topics = [str(t).lower() for t in (repo.get('topics') or [])]
 
         if cfg.include and not any(pat in name for pat in cfg.include):
             continue
@@ -319,7 +318,7 @@ def filter_repositories(
     def sort_key(item: dict[str, Any]) -> tuple[int, Any]:
         raw_val = resolve_field(item, cfg.sort_by)
         if raw_val is None:
-            return (1, "")
+            return (1, '')
         if isinstance(raw_val, (int, float)):
             return (0, raw_val)
         return (0, str(raw_val).lower())
@@ -336,46 +335,45 @@ def run(
     *,
     dry_run: bool = False,
     query: ReposQuery | None = None,
+    **_kwargs: Any,
 ) -> TaskResult:
-    """Fetch, filter, and display GitHub repositories in a Rich table."""
+    """Fetch, filter, and display GitHub repositories via reporter."""
     username = get_username()
     cfg = apply_overrides(load_repos_config(), query)
     repos = fetch_user_repositories(username, include_all=True)
     filtered = filter_repositories(repos, cfg)
 
-    table = Table(
-        title=f"{cfg.title} ({username}) — {len(filtered)}/{len(repos)}",
-        box=box.ROUNDED,
-        show_lines=cfg.show_lines,
-        expand=cfg.expand,
-        header_style="bold cyan",
-    )
-    for col in cfg.columns:
-        table.add_column(
-            col.header,
+    col_specs = [
+        RichColumnSpec(
+            header=col.header,
             style=col.style,
-            justify=col.justify,  # type: ignore[arg-type]
+            justify=col.justify,
             no_wrap=col.no_wrap,
             width=col.width,
             max_width=col.max_width,
             ratio=col.ratio,
-            overflow=col.overflow,  # type: ignore[arg-type]
+            overflow=col.overflow,
         )
-
-    for repo in filtered:
-        table.add_row(*(format_cell(repo, col) for col in cfg.columns))
-
-    Console().print(table)
+        for col in cfg.columns
+    ]
+    rows = [[format_cell(repo, col) for col in cfg.columns] for repo in filtered]
+    print_rich_table(
+        title=f'{cfg.title} ({username}) — {len(filtered)}/{len(repos)}',
+        columns=col_specs,
+        rows=rows,
+        show_lines=cfg.show_lines,
+        expand=cfg.expand,
+    )
 
     return build_task_result(
-        task="repos",
+        task='repos',
         items_processed=len(filtered),
         targets_updated=[],
         dry_run=dry_run,
         details={
-            "username": username,
-            "total_fetched": len(repos),
-            "matched_count": len(filtered),
-            "sort_by": cfg.sort_by,
+            'username': username,
+            'total_fetched': len(repos),
+            'matched_count': len(filtered),
+            'sort_by': cfg.sort_by,
         },
     )

@@ -20,15 +20,17 @@ from core.utils.injector import inject_block
 
 logger = logging.getLogger(__name__)
 
+
 @dataclass
 class TaskResult:
-    """Standardized execution feedback returned by every synchronization task."""
+    """Standardized execution feedback returned by every task."""
 
     task: str
     status: str
     items_processed: int = 0
     targets_updated: list[str] = field(default_factory=list)
     details: dict[str, Any] = field(default_factory=dict)
+
 
 def build_task_result(
     task: str,
@@ -57,11 +59,10 @@ def build_task_result(
         details=details or {},
     )
 
+
 def format_table(headers: list[str], rows: list[list[Any]]) -> str:
     """Render a responsive Unicode table using Rich."""
-    has_multiline = any(
-        '\n' in str(cell) for row in rows for cell in row
-    )
+    has_multiline = any('\n' in str(cell) for row in rows for cell in row)
     table = Table(
         box=box.ROUNDED,
         show_lines=len(rows) > 1 and has_multiline,
@@ -75,6 +76,7 @@ def format_table(headers: list[str], rows: list[list[Any]]) -> str:
     console.print(table)
     return console.file.getvalue().rstrip()
 
+
 def update_local_readme(
     new_block: str,
     start_marker: str,
@@ -85,7 +87,10 @@ def update_local_readme(
     """Inject updated block into local README.md if content changed."""
     current_text = README_PATH.read_text(encoding='utf-8')
     updated_text = inject_block(
-        current_text, new_block, start_marker, end_marker,
+        current_text,
+        new_block,
+        start_marker,
+        end_marker,
     )
     if updated_text == current_text:
         return False
@@ -95,6 +100,7 @@ def update_local_readme(
     README_PATH.write_text(updated_text, encoding='utf-8')
     logger.info('Updated %s', README_PATH.name)
     return True
+
 
 def print_stack_report(
     username: str,
@@ -106,9 +112,7 @@ def print_stack_report(
     for rec in matched_records:
         by_provider[rec['provider']].append(rec)
 
-    ordered_providers = [
-        p for p in PROVIDER_ORDER if p in by_provider
-    ] + [
+    ordered_providers = [p for p in PROVIDER_ORDER if p in by_provider] + [
         p for p in by_provider if p not in PROVIDER_ORDER
     ]
 
@@ -153,6 +157,7 @@ def print_stack_report(
             format_table(['Repository URL', 'Missing Topics'], rows),
         )
 
+
 def _resolve_target_url(target: str) -> str:
     """Resolve an updated target identifier into a full GitHub URL."""
     if target.startswith('configs/'):
@@ -160,9 +165,11 @@ def _resolve_target_url(target: str) -> str:
     repo = target.removesuffix('/README.md')
     return f'{GITHUB_WEB_URL}/briliov/{repo}#readme'
 
+
 def _format_target_md_link(target: str) -> str:
     """Format an updated target as a clickable Markdown link."""
     return f'[`{target}`]({_resolve_target_url(target)})'
+
 
 def write_github_step_summary(results: list[TaskResult]) -> None:
     """Append a Markdown execution report with links to GITHUB_STEP_SUMMARY."""
@@ -174,10 +181,12 @@ def write_github_step_summary(results: list[TaskResult]) -> None:
     if not results:
         lines.append('_No synchronization tasks executed._')
     else:
-        lines.extend([
-            '| Task | Status | Processed | Updated Targets (Links) |',
-            '| :--- | :--- | :---: | :--- |',
-        ])
+        lines.extend(
+            [
+                '| Task | Status | Processed | Updated Targets (Links) |',
+                '| :--- | :--- | :---: | :--- |',
+            ]
+        )
         for res in results:
             targets = (
                 '<br>'.join(_format_target_md_link(t) for t in res.targets_updated)
@@ -192,16 +201,19 @@ def write_github_step_summary(results: list[TaskResult]) -> None:
         for res in results:
             tb = res.details.get('traceback')
             if tb:
-                lines.extend([
-                    f'### Traceback: `{res.task}`',
-                    '```python',
-                    str(tb).strip(),
-                    '```',
-                    '',
-                ])
+                lines.extend(
+                    [
+                        f'### Traceback: `{res.task}`',
+                        '```python',
+                        str(tb).strip(),
+                        '```',
+                        '',
+                    ]
+                )
 
     with Path(summary_path).open('a', encoding='utf-8') as f:
         f.write('\n'.join(lines) + '\n')
+
 
 def print_execution_summary(
     results: list[TaskResult],
@@ -233,3 +245,49 @@ def print_execution_summary(
         'Sync execution summary:\n%s',
         format_table(['Task', 'Status', 'Processed', 'Updated Targets (Links)'], rows),
     )
+
+
+@dataclass
+class RichColumnSpec:
+    """Declarative column layout specification for Rich console tables."""
+
+    header: str
+    style: str = 'white'
+    justify: str = 'left'
+    no_wrap: bool = False
+    width: int | None = None
+    max_width: int | None = None
+    ratio: int | None = None
+    overflow: str = 'fold'
+
+
+def print_rich_table(
+    *,
+    title: str,
+    columns: list[RichColumnSpec],
+    rows: list[list[str]],
+    show_lines: bool = True,
+    expand: bool = True,
+) -> None:
+    """Render a styled Rich table directly to stdout."""
+    table = Table(
+        title=title,
+        box=box.ROUNDED,
+        show_lines=show_lines,
+        expand=expand,
+        header_style='bold cyan',
+    )
+    for col in columns:
+        table.add_column(
+            col.header,
+            style=col.style,
+            justify=col.justify,  # type: ignore[arg-type]
+            no_wrap=col.no_wrap,
+            width=col.width,
+            max_width=col.max_width,
+            ratio=col.ratio,
+            overflow=col.overflow,  # type: ignore[arg-type]
+        )
+    for row in rows:
+        table.add_row(*row)
+    Console().print(table)

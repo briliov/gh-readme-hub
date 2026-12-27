@@ -30,8 +30,8 @@ from core.utils.injector import (
 logger = logging.getLogger(__name__)
 
 SIMPLE_ICONS_META_URLS: tuple[str, ...] = (
-    f"{RAW_GITHUB_URL}/simple-icons/simple-icons/develop/data/simple-icons.json",
-    f"{RAW_GITHUB_URL}/simple-icons/simple-icons/develop/_data/simple-icons.json",
+    f'{RAW_GITHUB_URL}/simple-icons/simple-icons/develop/data/simple-icons.json',
+    f'{RAW_GITHUB_URL}/simple-icons/simple-icons/develop/_data/simple-icons.json',
 )
 
 _REPOS_CACHE: dict[str, list[dict[str, Any]]] = {}
@@ -39,57 +39,53 @@ _REPOS_CACHE: dict[str, list[dict[str, Any]]] = {}
 
 def get_username() -> str:
     """Resolve target GitHub username from environment or git origin remote."""
-    owner = os.getenv("GITHUB_REPOSITORY_OWNER")
+    owner = os.getenv('GITHUB_REPOSITORY_OWNER')
     if owner:
         return owner
 
     try:
         remote_url = subprocess.check_output(
-            ["git", "config", "--get", "remote.origin.url"],
+            ['git', 'config', '--get', 'remote.origin.url'],
             cwd=REPO_ROOT,
             text=True,
             stderr=subprocess.DEVNULL,
         ).strip()
-        match = re.search(r"github\.com[:/]([^/]+)/", remote_url)
+        match = re.search(r'github\.com[:/]([^/]+)/', remote_url)
         if match:
             return match.group(1)
     except (OSError, subprocess.SubprocessError):
         pass
 
-    return "briliov"
+    return 'briliov'
 
 
 def github_request(
     url: str,
-    method: str = "GET",
+    method: str = 'GET',
     payload: dict[str, Any] | None = None,
 ) -> Any:
     """Execute an HTTP request against GitHub API or raw content endpoints."""
     headers: dict[str, str] = {
-        "Accept": "application/vnd.github+json",
-        "User-Agent": "gh-readme-hub",
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'gh-readme-hub',
     }
     if TOKEN:
-        headers["Authorization"] = f"Bearer {TOKEN}"
+        headers['Authorization'] = f'Bearer {TOKEN}'
 
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    data = json.dumps(payload).encode('utf-8') if payload is not None else None
     if data is not None:
-        headers["Content-Type"] = "application/json"
+        headers['Content-Type'] = 'application/json'
 
-    req = urllib.request.Request(
-        url, data=data, headers=headers, method=method
-    )
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with urllib.request.urlopen(req, timeout=20) as response:
-            return json.loads(response.read().decode("utf-8"))
+            return json.loads(response.read().decode('utf-8'))
     except urllib.error.HTTPError as exc:
-        err_body = exc.read().decode("utf-8", errors="replace")
-        logger.debug(
-            "GitHub HTTP %d on %s %s: %s", exc.code, method, url, err_body
-        )
-        if exc.code == 403 and method in ("PUT", "POST", "DELETE"):
+        err_body = exc.read().decode('utf-8', errors='replace')
+        logger.debug('GitHub HTTP %d on %s %s: %s', exc.code, method, url, err_body)
+        if exc.code == 403 and method in ('PUT', 'POST', 'DELETE'):
             logger.error(
-                "HTTP 403 Forbidden on %s %s — check PAT_TOKEN secret permissions: %s",
+                'HTTP 403 Forbidden on %s %s — check PAT_TOKEN secret permissions: %s',
                 method,
                 url,
                 err_body,
@@ -103,23 +99,23 @@ def fetch_user_repositories(
     include_all: bool = False,
 ) -> list[dict[str, Any]]:
     """Return cached list of repositories for the target user."""
-    cache_key = f"{username}:all" if include_all else username
+    cache_key = f'{username}:all' if include_all else username
     if cache_key in _REPOS_CACHE:
         return _REPOS_CACHE[cache_key]
 
-    logger.info("Fetching repositories for user: %s", username)
+    logger.info('Fetching repositories for user: %s', username)
     all_repos: list[dict[str, Any]] = []
     page = 1
     while True:
         if include_all and TOKEN:
             endpoint = (
-                f"{GITHUB_API_URL}/user/repos"
-                f"?affiliation=owner&per_page=100&page={page}"
+                f'{GITHUB_API_URL}/user/repos'
+                f'?affiliation=owner&per_page=100&page={page}'
             )
         else:
             endpoint = (
-                f"{GITHUB_API_URL}/users/{username}/repos"
-                f"?type=owner&per_page=100&page={page}"
+                f'{GITHUB_API_URL}/users/{username}/repos'
+                f'?type=owner&per_page=100&page={page}'
             )
         batch = github_request(endpoint)
         if not isinstance(batch, list) or not batch:
@@ -136,7 +132,7 @@ def fetch_user_repositories(
     filtered: list[dict[str, Any]] = [
         repo
         for repo in all_repos
-        if not repo.get("fork") and repo.get("name") != username
+        if not repo.get('fork') and repo.get('name') != username
     ]
     _REPOS_CACHE[cache_key] = filtered
     return filtered
@@ -149,34 +145,32 @@ def fetch_brand_colors() -> dict[str, str]:
         try:
             si_data = github_request(meta_url)
             icons_list = (
-                si_data.get("icons", [])
-                if isinstance(si_data, dict)
-                else si_data
+                si_data.get('icons', []) if isinstance(si_data, dict) else si_data
             )
             if isinstance(icons_list, list) and icons_list:
                 for item in icons_list:
                     slug = re.sub(
-                        r"[^a-z0-9]",
-                        "",
-                        item.get("title", "").lower(),
+                        r'[^a-z0-9]',
+                        '',
+                        item.get('title', '').lower(),
                     )
-                    hex_color = item.get("hex", "").lstrip("#")
+                    hex_color = item.get('hex', '').lstrip('#')
                     if slug and len(hex_color) == 6:
-                        colors[slug] = f"#{hex_color}"
+                        colors[slug] = f'#{hex_color}'
                 break
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-            logger.debug("Simple Icons fetch failed for %s: %s", meta_url, exc)
+            logger.debug('Simple Icons fetch failed for %s: %s', meta_url, exc)
 
     try:
         dev_data = github_request(DEVICON_META_URL)
         if isinstance(dev_data, list):
             for item in dev_data:
-                name = item.get("name", "")
-                hex_color = item.get("color", "").lstrip("#")
+                name = item.get('name', '')
+                hex_color = item.get('color', '').lstrip('#')
                 if name and len(hex_color) == 6:
-                    colors[name] = f"#{hex_color}"
+                    colors[name] = f'#{hex_color}'
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        logger.warning("Could not fetch devicon.json colors: %s", exc)
+        logger.warning('Could not fetch devicon.json colors: %s', exc)
 
     return colors
 
@@ -190,8 +184,8 @@ def collect_topics_data(
     repo_topics: dict[str, list[str]] = {}
 
     for repo in repos:
-        repo_name = str(repo.get("name", ""))
-        topics = [str(t) for t in repo.get("topics", [])]
+        repo_name = str(repo.get('name', ''))
+        topics = [str(t) for t in repo.get('topics', [])]
         repo_topics[repo_name] = topics
         for topic in topics:
             topic_repos[topic].append(repo_name)
@@ -200,7 +194,7 @@ def collect_topics_data(
         sorted(topic_repos.items(), key=lambda item: (-len(item[1]), item[0])),
     )
     logger.info(
-        "Collected %d unique topics across %d repos.",
+        'Collected %d unique topics across %d repos.',
         len(sorted_topics),
         len(repo_topics),
     )
@@ -218,36 +212,32 @@ def update_remote_repo_readme(
     multi: bool = False,
 ) -> str:
     """Inject updated block into a remote repository README via Contents API."""
-    api_url = (
-        f"{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/README.md"
-    )
+    api_url = f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/README.md'
     try:
         file_info = github_request(api_url)
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            logger.debug("No README.md in %s (HTTP 404), skipping.", repo_name)
-            return "missing_anchor"
+            logger.debug('No README.md in %s (HTTP 404), skipping.', repo_name)
+            return 'missing_anchor'
         raise
 
-    raw_b64 = file_info.get("content", "")
-    current_text = base64.b64decode(raw_b64).decode("utf-8")
+    raw_b64 = file_info.get('content', '')
+    current_text = base64.b64decode(raw_b64).decode('utf-8')
 
     anchor_name = (
-        start_marker.removeprefix("<!--")
-        .removesuffix("-->")
+        start_marker.removeprefix('<!--')
+        .removesuffix('-->')
         .strip()
-        .removesuffix(":START")
+        .removesuffix(':START')
         .strip()
     )
     try:
         if callable(new_block) and multi:
-            updated_text = inject_all_blocks(
-                current_text, anchor_name, new_block
-            )
+            updated_text = inject_all_blocks(current_text, anchor_name, new_block)
         elif callable(new_block):
             options = extract_anchor_options(current_text, anchor_name)
             if options is None:
-                return "missing_anchor"
+                return 'missing_anchor'
             updated_text = inject_block(
                 current_text,
                 new_block(options),
@@ -262,50 +252,45 @@ def update_remote_repo_readme(
                 end_marker,
             )
     except ValueError:
-        return "missing_anchor"
+        return 'missing_anchor'
 
     if updated_text == current_text:
-        return "unchanged"
+        return 'unchanged'
 
     if dry_run:
-        logger.info("[DRY-RUN] Would update %s/README.md", repo_name)
-        return "updated"
+        logger.info('[DRY-RUN] Would update %s/README.md', repo_name)
+        return 'updated'
 
     payload = {
-        "message": "DOCS | Update repository README section",
-        "content": base64.b64encode(updated_text.encode("utf-8")).decode(
-            "ascii"
-        ),
-        "sha": file_info["sha"],
+        'message': 'DOCS | Update repository README section',
+        'content': base64.b64encode(updated_text.encode('utf-8')).decode('ascii'),
+        'sha': file_info['sha'],
     }
-    github_request(api_url, method="PUT", payload=payload)
-    logger.info("Updated %s/README.md", repo_name)
-    return "updated"
+    github_request(api_url, method='PUT', payload=payload)
+    logger.info('Updated %s/README.md', repo_name)
+    return 'updated'
 
 
 def sync_remote_repo_files(
     username: str,
     repo_name: str,
     desired_files: dict[str, str],
-    prefix_dir: str = "projects",
+    prefix_dir: str = 'projects',
     *,
     dry_run: bool = False,
 ) -> list[str]:
     """Create, update, or prune files under `prefix_dir` in a remote repository."""
     changed_paths: list[str] = []
     tree_url = (
-        f"{GITHUB_API_URL}/repos/{username}/{repo_name}"
-        "/git/trees/HEAD?recursive=1"
+        f'{GITHUB_API_URL}/repos/{username}/{repo_name}/git/trees/HEAD?recursive=1'
     )
     existing_shas: dict[str, str] = {}
     try:
         tree_data = github_request(tree_url)
-        for item in tree_data.get("tree") or []:
-            path = str(item.get("path") or "")
-            if item.get("type") == "blob" and path.startswith(
-                f"{prefix_dir}/"
-            ):
-                existing_shas[path] = str(item.get("sha") or "")
+        for item in tree_data.get('tree') or []:
+            path = str(item.get('path') or '')
+            if item.get('type') == 'blob' and path.startswith(f'{prefix_dir}/'):
+                existing_shas[path] = str(item.get('sha') or '')
     except urllib.error.HTTPError as exc:
         if exc.code not in (404, 409):
             raise
@@ -314,54 +299,50 @@ def sync_remote_repo_files(
     for old_path in sorted(existing_shas):
         if old_path not in desired_files:
             if dry_run:
-                logger.info(
-                    "[DRY-RUN] Would delete %s/%s", repo_name, old_path
-                )
-                changed_paths.append(f"{repo_name}/{old_path}")
+                logger.info('[DRY-RUN] Would delete %s/%s', repo_name, old_path)
+                changed_paths.append(f'{repo_name}/{old_path}')
                 continue
             file_info = github_request(
-                f"{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}",
+                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
             )
             github_request(
-                f"{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}",
-                method="DELETE",
+                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
+                method='DELETE',
                 payload={
-                    "message": f"DOCS | Remove obsolete {old_path}",
-                    "sha": file_info["sha"],
+                    'message': f'DOCS | Remove obsolete {old_path}',
+                    'sha': file_info['sha'],
                 },
             )
-            logger.info("Deleted %s/%s", repo_name, old_path)
-            changed_paths.append(f"{repo_name}/{old_path}")
+            logger.info('Deleted %s/%s', repo_name, old_path)
+            changed_paths.append(f'{repo_name}/{old_path}')
 
     # 2. Create or update desired files
     for rel_path, content in sorted(desired_files.items()):
-        api_url = f"{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{rel_path}"
+        api_url = f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{rel_path}'
         current_sha: str | None = None
         current_text: str | None = None
         if rel_path in existing_shas:
             file_info = github_request(api_url)
-            current_sha = file_info.get("sha")
-            raw_b64 = file_info.get("content", "")
-            current_text = base64.b64decode(raw_b64).decode("utf-8")
+            current_sha = file_info.get('sha')
+            raw_b64 = file_info.get('content', '')
+            current_text = base64.b64decode(raw_b64).decode('utf-8')
 
         if current_text == content:
             continue
 
         if dry_run:
-            logger.info("[DRY-RUN] Would write %s/%s", repo_name, rel_path)
-            changed_paths.append(f"{repo_name}/{rel_path}")
+            logger.info('[DRY-RUN] Would write %s/%s', repo_name, rel_path)
+            changed_paths.append(f'{repo_name}/{rel_path}')
             continue
 
         payload: dict[str, Any] = {
-            "message": f"DOCS | Update {rel_path}",
-            "content": base64.b64encode(content.encode("utf-8")).decode(
-                "ascii"
-            ),
+            'message': f'DOCS | Update {rel_path}',
+            'content': base64.b64encode(content.encode('utf-8')).decode('ascii'),
         }
         if current_sha:
-            payload["sha"] = current_sha
-        github_request(api_url, method="PUT", payload=payload)
-        logger.info("Updated %s/%s", repo_name, rel_path)
-        changed_paths.append(f"{repo_name}/{rel_path}")
+            payload['sha'] = current_sha
+        github_request(api_url, method='PUT', payload=payload)
+        logger.info('Updated %s/%s', repo_name, rel_path)
+        changed_paths.append(f'{repo_name}/{rel_path}')
 
     return changed_paths

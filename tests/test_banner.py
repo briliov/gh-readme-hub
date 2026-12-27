@@ -81,10 +81,14 @@ def test_build_generates_zsh_and_svg_with_padding(tmp_path: Path) -> None:
     fake_art = 'AB\nCD\n'
     test_argv = [
         'build.py',
-        '-t', 'TEST',
-        '-c', '#ff0000,#0000ff',
-        '--pad', '2',
-        '-o', str(tmp_path),
+        '-t',
+        'TEST',
+        '-c',
+        '#ff0000,#0000ff',
+        '--pad',
+        '2',
+        '-o',
+        str(tmp_path),
     ]
 
     with (

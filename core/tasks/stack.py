@@ -36,22 +36,24 @@ logger = logging.getLogger(__name__)
 
 UNSORTED_GROUP_NAME: str = 'Unsorted'
 
+
 def load_stack_config() -> tuple[
-    set[str], dict[str, str], dict[str, list[str]],
+    set[str],
+    dict[str, str],
+    dict[str, list[str]],
 ]:
     """Load ignore list, label aliases, and topic groups from stack.yml."""
     if not STACK_CONFIG_PATH.is_file():
         return set(), {}, {}
     raw = yaml.safe_load(STACK_CONFIG_PATH.read_text(encoding='utf-8')) or {}
     ignore = {str(t).lower() for t in raw.get('ignore', [])}
-    aliases = {
-        str(k).lower(): str(v) for k, v in (raw.get('aliases') or {}).items()
-    }
+    aliases = {str(k).lower(): str(v) for k, v in (raw.get('aliases') or {}).items()}
     groups = {
         str(g): [str(t).lower() for t in (items or [])]
         for g, items in (raw.get('groups') or {}).items()
     }
     return ignore, aliases, groups
+
 
 def format_stack_yaml(payload: dict[str, Any]) -> str:
     """Render stack.yml with blank lines between sections, groups, and repos."""
@@ -108,6 +110,7 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
         lines.append('  {}')
 
     return chr(10).join(lines) + chr(10)
+
 
 def sync_stack_config(
     username: str,
@@ -167,6 +170,7 @@ def sync_stack_config(
         len(unlinked_by_url),
     )
     return unsorted_topics
+
 
 def format_grouped_html(
     topics: list[str],
@@ -248,11 +252,13 @@ def format_grouped_html(
         return f'<h2>{heading}</h2>{chr(10)}{body}'
     return body
 
+
 def _is_truthy(val: str | None) -> bool:
     """Return True if an anchor attribute string represents a boolean true."""
     return (val or '').strip().lower() in ('true', '1', 'yes')
 
-def run(*, dry_run: bool = False) -> TaskResult:
+
+def run(*, dry_run: bool = False, **_kwargs: Any) -> TaskResult:
     """Generate SVG badges, audit anchors, sync stack.yml, and update READMEs."""
     username = get_username()
     brand_colors = fetch_brand_colors()
@@ -292,12 +298,19 @@ def run(*, dry_run: bool = False) -> TaskResult:
         label = aliases.get(low_topic, topic.replace('-', ' ')).upper()
         if not dry_run:
             create_svg_badge(
-                topic, icon_res.data_uri, icon_res.color, display_label=label,
+                topic,
+                icon_res.data_uri,
+                icon_res.color,
+                display_label=label,
             )
         valid_topics[low_topic] = label
 
         logger.info(
-            '[%d/%d] %-22s -> OK | %s', idx, total, topic, icon_res.provider,
+            '[%d/%d] %-22s -> OK | %s',
+            idx,
+            total,
+            topic,
+            icon_res.provider,
         )
         matched_records.append(
             {
@@ -364,14 +377,9 @@ def run(*, dry_run: bool = False) -> TaskResult:
 
     if dry_run:
         categorized = {
-            t
-            for g, items in groups.items()
-            if g != UNSORTED_GROUP_NAME
-            for t in items
+            t for g, items in groups.items() if g != UNSORTED_GROUP_NAME for t in items
         }
-        unsorted_topics = sorted(
-            t for t in valid_topics if t not in categorized
-        )
+        unsorted_topics = sorted(t for t in valid_topics if t not in categorized)
     else:
         unsorted_topics = sync_stack_config(
             username,
