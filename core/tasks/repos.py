@@ -331,7 +331,7 @@ def run(
     """Fetch, filter, and display GitHub repositories in a Rich table."""
     username = get_username()
     cfg = apply_overrides(load_repos_config(), query)
-    repos = fetch_user_repositories(username)
+    repos = fetch_user_repositories(username, include_all=True)
     filtered = filter_repositories(repos, cfg)
 
     table = Table(
