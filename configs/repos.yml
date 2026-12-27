@@ -1,16 +1,56 @@
 ---
 display:
   title: 'GitHub Repositories Overview'
-  columns:
-    - name
-    - description
-    - language
-    - topics
-    - stars
-    - updated
-  sort_by: stars
+  sort_by: stargazers_count
   descending: true
   show_lines: true
+  columns:
+    - id: name
+      field: name
+      header: Repository
+      style: bold green
+      justify: left
+      no_wrap: true
+
+    - id: description
+      field: description
+      header: Description
+      style: white
+      justify: left
+      no_wrap: false
+      empty: '[dim]— no description —[/dim]'
+
+    - id: language
+      field: language
+      header: Language
+      style: magenta
+      justify: center
+      no_wrap: true
+
+    - id: topics
+      field: topics
+      header: Topics
+      type: list
+      separator: ', '
+      style: cyan
+      justify: left
+      no_wrap: false
+
+    - id: stars
+      field: stargazers_count
+      header: Stars
+      type: number
+      style: yellow
+      justify: right
+      no_wrap: true
+
+    - id: updated
+      field: updated_at
+      header: Updated
+      type: date
+      style: dim
+      justify: center
+      no_wrap: true
 
 filters:
   include: []

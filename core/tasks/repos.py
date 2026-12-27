@@ -1,4 +1,4 @@
-"""Repository audit task with YAML config and CLI filtering."""
+"""Declarative repository audit task driven by YAML column definitions."""
 
 from __future__ import annotations
 
@@ -14,29 +14,29 @@ from core.constants import REPOS_CONFIG_PATH
 from core.utils.github import fetch_user_repositories, get_username
 from core.utils.reporter import TaskResult, build_task_result
 
-DEFAULT_COLUMNS: list[str] = [
-    'name',
-    'description',
-    'language',
-    'topics',
-    'stars',
-    'updated',
-]
+DEFAULT_EMPTY_CELL: str = '[dim]—[/dim]'
 
-COLUMN_SPECS: dict[str, tuple[str, str, str, bool]] = {
-    'name': ('Repository', 'bold green', 'left', True),
-    'description': ('Description', 'white', 'left', False),
-    'language': ('Language', 'magenta', 'center', True),
-    'topics': ('Topics', 'cyan', 'left', False),
-    'stars': ('Stars', 'yellow', 'right', True),
-    'updated': ('Updated', 'dim', 'center', True),
-    'url': ('URL', 'blue', 'left', False),
-}
+
+@dataclass
+class ColumnDef:
+    """Declarative column schema parsed from configs/repos.yml."""
+
+    id: str
+    field: str
+    header: str
+    col_type: str = 'text'
+    style: str = 'white'
+    justify: str = 'left'
+    no_wrap: bool = False
+    empty: str = DEFAULT_EMPTY_CELL
+    separator: str = ', '
+    prefix: str = ''
+    suffix: str = ''
 
 
 @dataclass
 class ReposQuery:
-    """Runtime filter and display overrides for repository inspection."""
+    """Runtime filter and display overrides passed via CLI."""
 
     include: list[str] | None = None
     exclude: list[str] | None = None
@@ -54,8 +54,8 @@ class ReposConfig:
     """Normalized configuration loaded from configs/repos.yml."""
 
     title: str = 'GitHub Repositories Overview'
-    columns: list[str] = field(default_factory=lambda: list(DEFAULT_COLUMNS))
-    sort_by: str = 'stars'
+    columns: list[ColumnDef] = field(default_factory=list)
+    sort_by: str = 'stargazers_count'
     descending: bool = True
     show_lines: bool = True
     include: list[str] = field(default_factory=list)
@@ -66,8 +66,28 @@ class ReposConfig:
     limit: int | None = None
 
 
+def parse_column(raw_col: dict[str, Any]) -> ColumnDef:
+    """Parse a single column definition dictionary from YAML."""
+    col_id = str(raw_col.get('id') or raw_col.get('field') or '')
+    api_field = str(raw_col.get('field') or col_id)
+    header = str(raw_col.get('header') or col_id.replace('_', ' ').title())
+    return ColumnDef(
+        id=col_id,
+        field=api_field,
+        header=header,
+        col_type=str(raw_col.get('type') or 'text'),
+        style=str(raw_col.get('style') or 'white'),
+        justify=str(raw_col.get('justify') or 'left'),
+        no_wrap=bool(raw_col.get('no_wrap', False)),
+        empty=str(raw_col.get('empty') or DEFAULT_EMPTY_CELL),
+        separator=str(raw_col.get('separator') or ', '),
+        prefix=str(raw_col.get('prefix') or ''),
+        suffix=str(raw_col.get('suffix') or ''),
+    )
+
+
 def load_repos_config() -> ReposConfig:
-    """Load display and filter settings from configs/repos.yml."""
+    """Load display schema and filter rules from configs/repos.yml."""
     if not REPOS_CONFIG_PATH.is_file():
         return ReposConfig()
 
@@ -75,10 +95,17 @@ def load_repos_config() -> ReposConfig:
     disp = raw.get('display') or {}
     flt = raw.get('filters') or {}
 
+    raw_cols = disp.get('columns') or []
+    columns = [
+        parse_column(item)
+        for item in raw_cols
+        if isinstance(item, dict) and (item.get('id') or item.get('field'))
+    ]
+
     return ReposConfig(
         title=str(disp.get('title') or 'GitHub Repositories Overview'),
-        columns=list(disp.get('columns') or DEFAULT_COLUMNS),
-        sort_by=str(disp.get('sort_by') or 'stars'),
+        columns=columns,
+        sort_by=str(disp.get('sort_by') or 'stargazers_count'),
         descending=bool(disp.get('descending', True)),
         show_lines=bool(disp.get('show_lines', True)),
         include=[str(x).lower() for x in (flt.get('include') or [])],
@@ -91,7 +118,7 @@ def load_repos_config() -> ReposConfig:
 
 
 def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
-    """Merge CLI overrides into loaded YAML configuration."""
+    """Merge runtime CLI overrides into loaded YAML configuration."""
     if query is None:
         return cfg
 
@@ -115,12 +142,58 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
         cfg.sort_by = query.sort_by
     if query.limit is not None:
         cfg.limit = query.limit
-    if query.columns is not None:
-        cfg.columns = query.columns
     if query.include_archived is not None:
         cfg.include_archived = query.include_archived
+    if query.columns is not None:
+        existing = {col.id: col for col in cfg.columns}
+        cfg.columns = [
+            existing[col_id]
+            if col_id in existing
+            else ColumnDef(
+                id=col_id,
+                field=col_id,
+                header=col_id.replace('_', ' ').title(),
+            )
+            for col_id in query.columns
+        ]
 
     return cfg
+
+
+def resolve_field(data: dict[str, Any], path: str) -> Any:
+    """Resolve top-level or dot-separated nested keys in repository dict."""
+    current: Any = data
+    for part in path.split('.'):
+        if isinstance(current, dict):
+            current = current.get(part)
+        else:
+            return None
+    return current
+
+
+def format_cell(repo: dict[str, Any], col: ColumnDef) -> str:
+    """Format a repository field according to its declarative ColumnDef."""
+    val = resolve_field(repo, col.field)
+
+    if val is None or val == '' or val == []:
+        return col.empty
+
+    if col.col_type == 'list' and isinstance(val, list):
+        items = [str(item) for item in val if item is not None]
+        rendered = col.separator.join(items) if items else ''
+    elif col.col_type == 'date':
+        rendered = str(val)[:10]
+    elif col.col_type == 'bool':
+        rendered = 'Yes' if bool(val) else 'No'
+    elif col.col_type == 'size_kb':
+        kb = int(val)
+        rendered = f'{kb / 1024:.1f} MB' if kb >= 1024 else f'{kb} KB'
+    else:
+        rendered = str(val).strip()
+
+    if not rendered:
+        return col.empty
+    return f'{col.prefix}{rendered}{col.suffix}'
 
 
 def filter_repositories(
@@ -148,44 +221,20 @@ def filter_repositories(
 
         matched.append(repo)
 
-    sort_keys: dict[str, Any] = {
-        'stars': lambda r: (
-            int(r.get('stargazers_count', 0)),
-            str(r.get('updated_at', '')),
-        ),
-        'updated': lambda r: str(r.get('updated_at', '')),
-        'name': lambda r: str(r.get('name', '')).lower(),
-    }
-    key_fn = sort_keys.get(cfg.sort_by, sort_keys['stars'])
-    reverse = cfg.descending if cfg.sort_by != 'name' else False
-    matched.sort(key=key_fn, reverse=reverse)
+    def sort_key(item: dict[str, Any]) -> tuple[int, Any]:
+        raw_val = resolve_field(item, cfg.sort_by)
+        if raw_val is None:
+            return (1, '')
+        if isinstance(raw_val, (int, float)):
+            return (0, raw_val)
+        return (0, str(raw_val).lower())
+
+    matched.sort(key=sort_key, reverse=cfg.descending)
 
     if cfg.limit is not None and cfg.limit > 0:
         matched = matched[: cfg.limit]
 
     return matched
-
-
-def format_cell(repo: dict[str, Any], col: str) -> str:
-    """Format a single repository attribute for Rich table output."""
-    if col == 'name':
-        return str(repo.get('name', ''))
-    if col == 'description':
-        desc = str(repo.get('description') or '').strip()
-        return desc or '[dim]— no description —[/dim]'
-    if col == 'language':
-        return str(repo.get('language') or '—')
-    if col == 'topics':
-        topics = repo.get('topics') or []
-        return ', '.join(topics) if topics else '[dim]—[/dim]'
-    if col == 'stars':
-        return str(repo.get('stargazers_count', 0))
-    if col == 'updated':
-        raw_date = str(repo.get('updated_at') or '')
-        return raw_date[:10] if raw_date else '—'
-    if col == 'url':
-        return str(repo.get('html_url') or '—')
-    return str(repo.get(col, '—'))
 
 
 def run(
@@ -199,27 +248,22 @@ def run(
     repos = fetch_user_repositories(username)
     filtered = filter_repositories(repos, cfg)
 
-    active_cols = [c for c in cfg.columns if c in COLUMN_SPECS]
-    if not active_cols:
-        active_cols = list(DEFAULT_COLUMNS)
-
     table = Table(
         title=f'{cfg.title} ({username}) — {len(filtered)}/{len(repos)}',
         box=box.ROUNDED,
         show_lines=cfg.show_lines,
         header_style='bold cyan',
     )
-    for col in active_cols:
-        header, style, justify, no_wrap = COLUMN_SPECS[col]
+    for col in cfg.columns:
         table.add_column(
-            header,
-            style=style,
-            justify=justify,  # type: ignore[arg-type]
-            no_wrap=no_wrap,
+            col.header,
+            style=col.style,
+            justify=col.justify,  # type: ignore[arg-type]
+            no_wrap=col.no_wrap,
         )
 
     for repo in filtered:
-        table.add_row(*(format_cell(repo, col) for col in active_cols))
+        table.add_row(*(format_cell(repo, col) for col in cfg.columns))
 
     Console().print(table)
 

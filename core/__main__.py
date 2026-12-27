@@ -9,7 +9,7 @@ import traceback
 
 import core  # noqa: F401
 from core.tasks import TASKS, TaskProtocol
-from core.tasks.repos import COLUMN_SPECS, ReposQuery, run as run_repos
+from core.tasks.repos import ReposQuery, run as run_repos
 from core.utils.reporter import TaskResult, print_execution_summary
 
 logging.basicConfig(
@@ -66,8 +66,7 @@ def parse_args() -> argparse.Namespace:
     )
     repo_group.add_argument(
         '--sort',
-        choices=['stars', 'updated', 'name'],
-        help='Sort order for repos table.',
+        help='GitHub API field to sort by (e.g. stargazers_count, updated_at).',
     )
     repo_group.add_argument(
         '--limit',
@@ -77,8 +76,7 @@ def parse_args() -> argparse.Namespace:
     repo_group.add_argument(
         '--cols',
         nargs='+',
-        choices=sorted(COLUMN_SPECS.keys()),
-        help='Columns to render in repos table.',
+        help='Column IDs from repos.yml or raw GitHub API field names.',
     )
     repo_group.add_argument(
         '--no-filters',
