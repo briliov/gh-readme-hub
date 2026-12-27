@@ -16,7 +16,7 @@ class TaskProtocol(Protocol):
 
 
 TASKS: dict[str, TaskProtocol] = {
-    'stack': stack.run,
-    'projects': projects.run,
-    'repos': repos.run,
+    "stack": stack.run,
+    "projects": projects.run,
+    "repos": repos.run,
 }

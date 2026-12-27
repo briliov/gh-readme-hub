@@ -5,10 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-import yaml
 from rich import box
 from rich.console import Console
 from rich.table import Table
+import yaml
 
 from core.constants import REPOS_CONFIG_PATH
 from core.utils.github import fetch_user_repositories, get_username
@@ -28,7 +28,7 @@ VALID_COL_TYPES: tuple[str, ...] = (
 
 
 class ReposConfigError(ValueError):
-    """Raised when configs/repos.yml contains invalid or incomplete schema."""
+    """Raised when configs/repos.yml has invalid or incomplete schema."""
 
 
 @dataclass
@@ -83,29 +83,27 @@ def parse_column(raw_col: Any, index: int) -> ColumnDef:
     if not isinstance(raw_col, dict):
         raise ReposConfigError(
             f'display.columns[{index}] must be a mapping, '
-            f'got {type(raw_col).__name__}.'
+            f'got {type(raw_col).__name__}.',
         )
 
     missing = [key for key in REQUIRED_COL_KEYS if not raw_col.get(key)]
     if missing:
         raise ReposConfigError(
-            f'display.columns[{index}] is missing required key(s): '
-            f"{', '.join(missing)} (entry: {raw_col})."
+            f'display.columns[{index}] missing required keys: '
+            f"{', '.join(missing)}.",
         )
 
     col_id = str(raw_col['id']).strip()
     col_type = str(raw_col.get('type') or 'text').strip()
     if col_type not in VALID_COL_TYPES:
         raise ReposConfigError(
-            f"Column '{col_id}' has unsupported type '{col_type}'. "
-            f"Allowed: {', '.join(VALID_COL_TYPES)}."
+            f"Column '{col_id}' has unsupported type '{col_type}'.",
         )
 
     justify = str(raw_col.get('justify') or 'left').strip()
     if justify not in VALID_JUSTIFY:
         raise ReposConfigError(
-            f"Column '{col_id}' has invalid justify '{justify}'. "
-            f"Allowed: {', '.join(VALID_JUSTIFY)}."
+            f"Column '{col_id}' has invalid justify '{justify}'.",
         )
 
     return ColumnDef(
@@ -124,21 +122,15 @@ def parse_column(raw_col: Any, index: int) -> ColumnDef:
 def load_repos_config() -> ReposConfig:
     """Load and validate display schema and filter rules from repos.yml."""
     if not REPOS_CONFIG_PATH.is_file():
-        raise ReposConfigError(
-            f'Configuration file not found: {REPOS_CONFIG_PATH}'
-        )
+        raise ReposConfigError(f'Config file not found: {REPOS_CONFIG_PATH}')
 
     try:
         raw = yaml.safe_load(REPOS_CONFIG_PATH.read_text(encoding='utf-8'))
     except yaml.YAMLError as exc:
-        raise ReposConfigError(
-            f'Failed to parse YAML in {REPOS_CONFIG_PATH}: {exc}'
-        ) from exc
+        raise ReposConfigError(f'Failed to parse YAML: {exc}') from exc
 
     if not isinstance(raw, dict):
-        raise ReposConfigError(
-            f'{REPOS_CONFIG_PATH} must contain a top-level YAML mapping.'
-        )
+        raise ReposConfigError('repos.yml must be a YAML mapping.')
 
     disp = raw.get('display')
     if not isinstance(disp, dict):
@@ -146,15 +138,13 @@ def load_repos_config() -> ReposConfig:
 
     raw_cols = disp.get('columns')
     if not isinstance(raw_cols, list) or not raw_cols:
-        raise ReposConfigError(
-            "'display.columns' must be a non-empty list of column definitions."
-        )
+        raise ReposConfigError("'display.columns' must be a non-empty list.")
 
     columns = [parse_column(item, idx) for idx, item in enumerate(raw_cols)]
     seen_ids: set[str] = set()
     for col in columns:
         if col.id in seen_ids:
-            raise ReposConfigError(f"Duplicate column id '{col.id}' in YAML.")
+            raise ReposConfigError(f"Duplicate column id '{col.id}'.")
         seen_ids.add(col.id)
 
     flt = raw.get('filters') or {}
@@ -181,34 +171,28 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
     if query is None:
         return cfg
 
+    list_fields = ('include', 'exclude', 'languages', 'topics')
     if query.no_filters:
-        cfg.include = []
-        cfg.exclude = []
-        cfg.languages = []
-        cfg.topics = []
+        for attr in list_fields:
+            setattr(cfg, attr, [])
         cfg.include_archived = True
         cfg.limit = None
 
-    if query.include is not None:
-        cfg.include = [x.lower() for x in query.include]
-    if query.exclude is not None:
-        cfg.exclude = [x.lower() for x in query.exclude]
-    if query.languages is not None:
-        cfg.languages = [x.lower() for x in query.languages]
-    if query.topics is not None:
-        cfg.topics = [x.lower() for x in query.topics]
-    if query.sort_by is not None:
-        cfg.sort_by = query.sort_by
-    if query.limit is not None:
-        cfg.limit = query.limit
-    if query.include_archived is not None:
-        cfg.include_archived = query.include_archived
+    for attr in list_fields:
+        val = getattr(query, attr)
+        if val is not None:
+            setattr(cfg, attr, [item.lower() for item in val])
+
+    for attr in ('sort_by', 'limit', 'include_archived'):
+        val = getattr(query, attr)
+        if val is not None:
+            setattr(cfg, attr, val)
+
     if query.columns is not None:
         existing = {col.id: col for col in cfg.columns}
         cfg.columns = [
-            existing[col_id]
-            if col_id in existing
-            else ColumnDef(
+            existing.get(col_id)
+            or ColumnDef(
                 id=col_id,
                 field=col_id,
                 header=col_id.replace('_', ' ').title(),
