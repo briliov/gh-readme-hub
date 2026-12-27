@@ -15,11 +15,12 @@ from core.utils.github import fetch_user_repositories, get_username
 from core.utils.reporter import TaskResult, build_task_result
 
 DEFAULT_EMPTY_CELL: str = '[dim]—[/dim]'
+REQUIRED_COL_KEYS: tuple[str, ...] = ('id', 'field', 'header')
 
 
 @dataclass
 class ColumnDef:
-    """Declarative column schema parsed from configs/repos.yml."""
+    """Strict declarative column schema parsed from configs/repos.yml."""
 
     id: str
     field: str
@@ -30,8 +31,6 @@ class ColumnDef:
     no_wrap: bool = False
     empty: str = DEFAULT_EMPTY_CELL
     separator: str = ', '
-    prefix: str = ''
-    suffix: str = ''
 
 
 @dataclass
@@ -67,22 +66,23 @@ class ReposConfig:
 
 
 def parse_column(raw_col: dict[str, Any]) -> ColumnDef:
-    """Parse a single column definition dictionary from YAML."""
-    col_id = str(raw_col.get('id') or raw_col.get('field') or '')
-    api_field = str(raw_col.get('field') or col_id)
-    header = str(raw_col.get('header') or col_id.replace('_', ' ').title())
+    """Validate required fields and build ColumnDef from YAML mapping."""
+    missing = [key for key in REQUIRED_COL_KEYS if not raw_col.get(key)]
+    if missing:
+        raise ValueError(
+            f'Invalid column in repos.yml, missing required keys: {missing}'
+        )
+
     return ColumnDef(
-        id=col_id,
-        field=api_field,
-        header=header,
+        id=str(raw_col['id']),
+        field=str(raw_col['field']),
+        header=str(raw_col['header']),
         col_type=str(raw_col.get('type') or 'text'),
         style=str(raw_col.get('style') or 'white'),
         justify=str(raw_col.get('justify') or 'left'),
         no_wrap=bool(raw_col.get('no_wrap', False)),
         empty=str(raw_col.get('empty') or DEFAULT_EMPTY_CELL),
         separator=str(raw_col.get('separator') or ', '),
-        prefix=str(raw_col.get('prefix') or ''),
-        suffix=str(raw_col.get('suffix') or ''),
     )
 
 
@@ -95,11 +95,10 @@ def load_repos_config() -> ReposConfig:
     disp = raw.get('display') or {}
     flt = raw.get('filters') or {}
 
-    raw_cols = disp.get('columns') or []
     columns = [
         parse_column(item)
-        for item in raw_cols
-        if isinstance(item, dict) and (item.get('id') or item.get('field'))
+        for item in (disp.get('columns') or [])
+        if isinstance(item, dict)
     ]
 
     return ReposConfig(
@@ -191,9 +190,7 @@ def format_cell(repo: dict[str, Any], col: ColumnDef) -> str:
     else:
         rendered = str(val).strip()
 
-    if not rendered:
-        return col.empty
-    return f'{col.prefix}{rendered}{col.suffix}'
+    return rendered or col.empty
 
 
 def filter_repositories(
