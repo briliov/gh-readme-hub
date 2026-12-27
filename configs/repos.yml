@@ -8,6 +8,7 @@ display:
   columns:
     - id: name
       field: name
+      link_field: html_url
       header: Repository
       style: bold green
       justify: left

@@ -49,6 +49,7 @@ class ColumnDef:
     max_width: int | None = None
     ratio: int | None = None
     overflow: str = "fold"
+    link_field: str | None = None
 
 
 @dataclass
@@ -126,6 +127,7 @@ def parse_column(raw_col: Any, index: int) -> ColumnDef:
         max_width=raw_col.get("max_width"),
         ratio=raw_col.get("ratio"),
         overflow=str(raw_col.get("overflow") or "fold"),
+        link_field=raw_col.get("link_field"),
     )
 
 
@@ -279,7 +281,13 @@ def format_cell(repo: dict[str, Any], col: ColumnDef) -> str:
     else:
         rendered = str(val).strip()
 
-    return rendered or col.empty
+    if not rendered:
+        return col.empty
+    if col.link_field:
+        url = resolve_field(repo, col.link_field)
+        if url:
+            return f"[link={url}]{rendered}[/link]"
+    return rendered
 
 
 def filter_repositories(
