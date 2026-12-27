@@ -1,0 +1,22 @@
+---
+display:
+  title: 'GitHub Repositories Overview'
+  columns:
+    - name
+    - description
+    - language
+    - topics
+    - stars
+    - updated
+  sort_by: stars
+  descending: true
+  show_lines: true
+
+filters:
+  include: []
+  exclude:
+    - practicum
+  languages: []
+  topics: []
+  include_archived: false
+  limit: null

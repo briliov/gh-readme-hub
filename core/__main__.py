@@ -9,6 +9,7 @@ import traceback
 
 import core  # noqa: F401
 from core.tasks import TASKS, TaskProtocol
+from core.tasks.repos import COLUMN_SPECS, ReposQuery, run as run_repos
 from core.utils.reporter import TaskResult, print_execution_summary
 
 logging.basicConfig(
@@ -29,19 +30,76 @@ def parse_args() -> argparse.Namespace:
         '--task',
         nargs='+',
         choices=['all', *sorted(TASKS.keys())] if TASKS else None,
-        help='Specific task(s) to execute. Runs all registered tasks if omitted.',
+        help='Specific task(s) to execute. Runs all tasks if omitted.',
     )
     parser.add_argument(
         '--dry-run',
         action='store_true',
-        help='Preview generated blocks without modifying files or remote repos.',
+        help='Preview generated blocks without modifying files or repos.',
     )
     parser.add_argument(
         '--json-report',
         action='store_true',
         help='Print machine-readable JSON execution summary to stdout.',
     )
+
+    repo_group = parser.add_argument_group('repos task filters')
+    repo_group.add_argument(
+        '--include',
+        nargs='+',
+        help='Keep repositories matching any name substring.',
+    )
+    repo_group.add_argument(
+        '--exclude',
+        nargs='+',
+        help='Exclude repositories matching any name substring.',
+    )
+    repo_group.add_argument(
+        '--lang',
+        nargs='+',
+        help='Filter repositories by primary language (e.g. Python).',
+    )
+    repo_group.add_argument(
+        '--topic',
+        nargs='+',
+        help='Filter repositories by GitHub topic.',
+    )
+    repo_group.add_argument(
+        '--sort',
+        choices=['stars', 'updated', 'name'],
+        help='Sort order for repos table.',
+    )
+    repo_group.add_argument(
+        '--limit',
+        type=int,
+        help='Maximum number of repositories to display.',
+    )
+    repo_group.add_argument(
+        '--cols',
+        nargs='+',
+        choices=sorted(COLUMN_SPECS.keys()),
+        help='Columns to render in repos table.',
+    )
+    repo_group.add_argument(
+        '--no-filters',
+        action='store_true',
+        help='Ignore filter rules from configs/repos.yml.',
+    )
     return parser.parse_args()
+
+
+def build_repos_query(args: argparse.Namespace) -> ReposQuery:
+    """Build runtime query overrides from parsed CLI arguments."""
+    return ReposQuery(
+        include=args.include,
+        exclude=args.exclude,
+        languages=args.lang,
+        topics=args.topic,
+        sort_by=args.sort,
+        limit=args.limit,
+        columns=args.cols,
+        no_filters=args.no_filters,
+    )
 
 
 def run_single_task(
@@ -49,17 +107,22 @@ def run_single_task(
     runner: TaskProtocol,
     *,
     dry_run: bool,
+    repos_query: ReposQuery | None = None,
 ) -> TaskResult:
     """Execute one task with structured logging and full traceback capture."""
     mode_label = 'DRY-RUN' if dry_run else 'LIVE'
     logger.info('=== [TASK: %s] START (%s) ===', task_name, mode_label)
     try:
-        result = runner(dry_run=dry_run)
+        if task_name == 'repos':
+            result = run_repos(dry_run=dry_run, query=repos_query)
+        else:
+            result = runner(dry_run=dry_run)
     except Exception as exc:
         tb_str = traceback.format_exc()
         logger.error('=== [TASK: %s] FAILED: %s ===\n%s', task_name, exc, tb_str)
         sys.stderr.write(
-            f'::error title=Task [{task_name}] failed::{type(exc).__name__}: {exc}\n',
+            f'::error title=Task [{task_name}] failed::'
+            f'{type(exc).__name__}: {exc}\n'
         )
         return TaskResult(
             task=task_name,
@@ -93,6 +156,7 @@ def main() -> None:
         if not args.task or 'all' in args.task
         else args.task
     )
+    repos_query = build_repos_query(args)
     results: list[TaskResult] = []
     has_failures = False
 
@@ -105,12 +169,17 @@ def main() -> None:
                     task=task_name,
                     status='failed',
                     details={'error': f'Unknown task name: {task_name}'},
-                ),
+                )
             )
             has_failures = True
             continue
 
-        result = run_single_task(task_name, TASKS[task_name], dry_run=args.dry_run)
+        result = run_single_task(
+            task_name,
+            TASKS[task_name],
+            dry_run=args.dry_run,
+            repos_query=repos_query,
+        )
         if result.status == 'failed':
             has_failures = True
         results.append(result)

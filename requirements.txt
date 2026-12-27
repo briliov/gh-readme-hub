@@ -1,0 +1,8 @@
+-e git+https://github.com/briliov/gh-readme-hub.git@83909aae7e9b85a56086a03effaf0687daf62528#egg=gh_readme_hub
+markdown-it-py==4.4.0
+mdurl==0.1.2
+pillow==13.0.0
+Pygments==2.21.1
+PyYAML==6.0.5
+rich==15.0.0
+tabulate==0.10.0
