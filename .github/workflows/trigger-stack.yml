@@ -1,0 +1,38 @@
+name: 'Trigger: Sync Stack'
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  push:
+    branches: [master]
+    paths:
+      - 'configs/stack.yml'
+      - 'assets/custom_icons/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview without committing changes'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cd-stack-sync
+  cancel-in-progress: false
+
+jobs:
+  run-stack:
+    name: Sync Tech Stack
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: ./.github/actions/stack
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          dry-run: ${{ inputs.dry_run || false }}

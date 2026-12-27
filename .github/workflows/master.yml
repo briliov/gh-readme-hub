@@ -1,0 +1,48 @@
+name: 'Branch: master (CI/CD)'
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cd-master-pipeline
+  cancel-in-progress: false
+
+jobs:
+  lint-and-test:
+    name: Stage 1 | Lint & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/lint
+
+  sync-stack:
+    name: Stage 2 | Sync Tech Stack
+    needs: lint-and-test
+    if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: ./.github/actions/stack
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+
+  sync-projects:
+    name: Stage 3 | Sync Projects Showcase
+    needs: sync-stack
+    if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: ./.github/actions/projects
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}

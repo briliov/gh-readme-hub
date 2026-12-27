@@ -1,0 +1,42 @@
+name: 'Task: Sync Tech Stack'
+description: 'Generate SVG tech badges and sync TECH_STACK anchors'
+inputs:
+  token:
+    description: 'GitHub PAT token'
+    required: true
+  dry-run:
+    description: 'Run without modifying files or repos'
+    required: false
+    default: 'false'
+  commit-changes:
+    description: 'Commit generated assets/badges and configs/stack.yml'
+    required: false
+    default: 'true'
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/setup-python
+
+    - name: Execute stack task
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        FLAGS=""
+        if [ "${{ inputs.dry-run }}" = "true" ]; then
+          FLAGS="--dry-run"
+        fi
+        PYTHONPATH=.:builders python -m core --task stack $FLAGS
+
+    - name: Commit updated badges and config
+      if: inputs.dry-run != 'true' && inputs.commit-changes == 'true'
+      shell: bash
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@https://github.com"
+        git add assets/badges configs/stack.yml README.md 2>/dev/null || true
+        if ! git diff --staged --quiet; then
+          git commit -m "DOCS | Update tech stack badges and README"
+          git pull --rebase -X ours origin master
+          git push
+        fi

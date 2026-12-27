@@ -1,0 +1,25 @@
+name: 'Task: Sync Projects Showcase'
+description: 'Sync categorized showcase projects into profile README'
+inputs:
+  token:
+    description: 'GitHub PAT token'
+    required: true
+  dry-run:
+    description: 'Run without modifying repos'
+    required: false
+    default: 'false'
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/setup-python
+
+    - name: Execute projects task
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: |
+        FLAGS=""
+        if [ "${{ inputs.dry-run }}" = "true" ]; then
+          FLAGS="--dry-run"
+        fi
+        PYTHONPATH=.:builders python -m core --task projects $FLAGS
