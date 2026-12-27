@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from core.tasks import projects, stack
+from core.tasks import projects, repos, stack
 from core.utils.reporter import TaskResult
 
 
@@ -16,6 +16,7 @@ class TaskProtocol(Protocol):
 
 
 TASKS: dict[str, TaskProtocol] = {
-    'stack': stack.run,
-    'projects': projects.run,
+    "stack": stack.run,
+    "projects": projects.run,
+    "repos": repos.run,
 }
