@@ -219,14 +219,16 @@ def resolve_field(data: dict[str, Any], path: str) -> Any:
 
 def format_repo_type(repo: dict[str, Any]) -> str:
     """Build human-readable repository type label from API flags."""
-    tags: list[str] = []
-    if repo.get("private"):
-        tags.append("[red]Private[/red]")
+    tags: list[str] = [
+        "[red]Private[/red]"
+        if repo.get("private")
+        else "[green]Public[/green]",
+    ]
     if repo.get("fork"):
         tags.append("[yellow]Fork[/yellow]")
     if repo.get("archived"):
         tags.append("[dim]Archived[/dim]")
-    return ", ".join(tags) if tags else "[green]Source[/green]"
+    return " · ".join(tags)
 
 
 def format_cell(repo: dict[str, Any], col: ColumnDef) -> str:
