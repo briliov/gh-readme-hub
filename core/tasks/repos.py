@@ -16,6 +16,19 @@ from core.utils.reporter import TaskResult, build_task_result
 
 DEFAULT_EMPTY_CELL: str = '[dim]—[/dim]'
 REQUIRED_COL_KEYS: tuple[str, ...] = ('id', 'field', 'header')
+VALID_JUSTIFY: tuple[str, ...] = ('left', 'center', 'right')
+VALID_COL_TYPES: tuple[str, ...] = (
+    'text',
+    'number',
+    'date',
+    'list',
+    'bool',
+    'size_kb',
+)
+
+
+class ReposConfigError(ValueError):
+    """Raised when configs/repos.yml contains invalid or incomplete schema."""
 
 
 @dataclass
@@ -65,21 +78,43 @@ class ReposConfig:
     limit: int | None = None
 
 
-def parse_column(raw_col: dict[str, Any]) -> ColumnDef:
-    """Validate required fields and build ColumnDef from YAML mapping."""
+def parse_column(raw_col: Any, index: int) -> ColumnDef:
+    """Validate required fields, types, and choices for a YAML column."""
+    if not isinstance(raw_col, dict):
+        raise ReposConfigError(
+            f'display.columns[{index}] must be a mapping, '
+            f'got {type(raw_col).__name__}.'
+        )
+
     missing = [key for key in REQUIRED_COL_KEYS if not raw_col.get(key)]
     if missing:
-        raise ValueError(
-            f'Invalid column in repos.yml, missing required keys: {missing}'
+        raise ReposConfigError(
+            f'display.columns[{index}] is missing required key(s): '
+            f"{', '.join(missing)} (entry: {raw_col})."
+        )
+
+    col_id = str(raw_col['id']).strip()
+    col_type = str(raw_col.get('type') or 'text').strip()
+    if col_type not in VALID_COL_TYPES:
+        raise ReposConfigError(
+            f"Column '{col_id}' has unsupported type '{col_type}'. "
+            f"Allowed: {', '.join(VALID_COL_TYPES)}."
+        )
+
+    justify = str(raw_col.get('justify') or 'left').strip()
+    if justify not in VALID_JUSTIFY:
+        raise ReposConfigError(
+            f"Column '{col_id}' has invalid justify '{justify}'. "
+            f"Allowed: {', '.join(VALID_JUSTIFY)}."
         )
 
     return ColumnDef(
-        id=str(raw_col['id']),
-        field=str(raw_col['field']),
-        header=str(raw_col['header']),
-        col_type=str(raw_col.get('type') or 'text'),
+        id=col_id,
+        field=str(raw_col['field']).strip(),
+        header=str(raw_col['header']).strip(),
+        col_type=col_type,
         style=str(raw_col.get('style') or 'white'),
-        justify=str(raw_col.get('justify') or 'left'),
+        justify=justify,
         no_wrap=bool(raw_col.get('no_wrap', False)),
         empty=str(raw_col.get('empty') or DEFAULT_EMPTY_CELL),
         separator=str(raw_col.get('separator') or ', '),
@@ -87,19 +122,44 @@ def parse_column(raw_col: dict[str, Any]) -> ColumnDef:
 
 
 def load_repos_config() -> ReposConfig:
-    """Load display schema and filter rules from configs/repos.yml."""
+    """Load and validate display schema and filter rules from repos.yml."""
     if not REPOS_CONFIG_PATH.is_file():
-        return ReposConfig()
+        raise ReposConfigError(
+            f'Configuration file not found: {REPOS_CONFIG_PATH}'
+        )
 
-    raw = yaml.safe_load(REPOS_CONFIG_PATH.read_text(encoding='utf-8')) or {}
-    disp = raw.get('display') or {}
+    try:
+        raw = yaml.safe_load(REPOS_CONFIG_PATH.read_text(encoding='utf-8'))
+    except yaml.YAMLError as exc:
+        raise ReposConfigError(
+            f'Failed to parse YAML in {REPOS_CONFIG_PATH}: {exc}'
+        ) from exc
+
+    if not isinstance(raw, dict):
+        raise ReposConfigError(
+            f'{REPOS_CONFIG_PATH} must contain a top-level YAML mapping.'
+        )
+
+    disp = raw.get('display')
+    if not isinstance(disp, dict):
+        raise ReposConfigError("Missing or invalid 'display' section.")
+
+    raw_cols = disp.get('columns')
+    if not isinstance(raw_cols, list) or not raw_cols:
+        raise ReposConfigError(
+            "'display.columns' must be a non-empty list of column definitions."
+        )
+
+    columns = [parse_column(item, idx) for idx, item in enumerate(raw_cols)]
+    seen_ids: set[str] = set()
+    for col in columns:
+        if col.id in seen_ids:
+            raise ReposConfigError(f"Duplicate column id '{col.id}' in YAML.")
+        seen_ids.add(col.id)
+
     flt = raw.get('filters') or {}
-
-    columns = [
-        parse_column(item)
-        for item in (disp.get('columns') or [])
-        if isinstance(item, dict)
-    ]
+    if not isinstance(flt, dict):
+        raise ReposConfigError("'filters' section must be a YAML mapping.")
 
     return ReposConfig(
         title=str(disp.get('title') or 'GitHub Repositories Overview'),
