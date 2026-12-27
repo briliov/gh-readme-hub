@@ -60,8 +60,7 @@ filters:
   include: []
   exclude:
     - practicum
+  types: []
   languages: []
   topics: []
-  include_forks: true
-  include_archived: true
   limit: null

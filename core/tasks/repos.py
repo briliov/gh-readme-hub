@@ -45,6 +45,10 @@ class ColumnDef:
     no_wrap: bool = False
     empty: str = DEFAULT_EMPTY_CELL
     separator: str = ", "
+    width: int | None = None
+    max_width: int | None = None
+    ratio: int | None = None
+    overflow: str = "fold"
 
 
 @dataclass
@@ -53,13 +57,13 @@ class ReposQuery:
 
     include: list[str] | None = None
     exclude: list[str] | None = None
+    repo_types: list[str] | None = None
     languages: list[str] | None = None
     topics: list[str] | None = None
     sort_by: str | None = None
     limit: int | None = None
     columns: list[str] | None = None
     no_filters: bool = False
-    include_archived: bool | None = None
 
 
 @dataclass
@@ -71,12 +75,12 @@ class ReposConfig:
     sort_by: str = "stargazers_count"
     descending: bool = True
     show_lines: bool = True
+    expand: bool = True
     include: list[str] = field(default_factory=list)
     exclude: list[str] = field(default_factory=list)
+    repo_types: list[str] = field(default_factory=list)
     languages: list[str] = field(default_factory=list)
     topics: list[str] = field(default_factory=list)
-    include_archived: bool = True
-    include_forks: bool = True
     limit: int | None = None
 
 
@@ -118,6 +122,10 @@ def parse_column(raw_col: Any, index: int) -> ColumnDef:
         no_wrap=bool(raw_col.get("no_wrap", False)),
         empty=str(raw_col.get("empty") or DEFAULT_EMPTY_CELL),
         separator=str(raw_col.get("separator") or ", "),
+        width=raw_col.get("width"),
+        max_width=raw_col.get("max_width"),
+        ratio=raw_col.get("ratio"),
+        overflow=str(raw_col.get("overflow") or "fold"),
     )
 
 
@@ -159,12 +167,12 @@ def load_repos_config() -> ReposConfig:
         sort_by=str(disp.get("sort_by") or "stargazers_count"),
         descending=bool(disp.get("descending", True)),
         show_lines=bool(disp.get("show_lines", True)),
+        expand=bool(disp.get("expand", True)),
         include=[str(x).lower() for x in (flt.get("include") or [])],
         exclude=[str(x).lower() for x in (flt.get("exclude") or [])],
+        repo_types=[str(x).lower() for x in (flt.get("types") or [])],
         languages=[str(x).lower() for x in (flt.get("languages") or [])],
         topics=[str(x).lower() for x in (flt.get("topics") or [])],
-        include_archived=bool(flt.get("include_archived", True)),
-        include_forks=bool(flt.get("include_forks", True)),
         limit=flt.get("limit"),
     )
 
@@ -174,11 +182,10 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
     if query is None:
         return cfg
 
-    list_fields = ("include", "exclude", "languages", "topics")
+    list_fields = ("include", "exclude", "repo_types", "languages", "topics")
     if query.no_filters:
         for attr in list_fields:
             setattr(cfg, attr, [])
-        cfg.include_archived = True
         cfg.limit = None
 
     for attr in list_fields:
@@ -186,7 +193,7 @@ def apply_overrides(cfg: ReposConfig, query: ReposQuery | None) -> ReposConfig:
         if val is not None:
             setattr(cfg, attr, [item.lower() for item in val])
 
-    for attr in ("sort_by", "limit", "include_archived"):
+    for attr in ("sort_by", "limit"):
         val = getattr(query, attr)
         if val is not None:
             setattr(cfg, attr, val)
@@ -217,6 +224,20 @@ def resolve_field(data: dict[str, Any], path: str) -> Any:
     return current
 
 
+def get_repo_types(repo: dict[str, Any]) -> set[str]:
+    """Return normalized GitHub type tags matching GitHub UI filters."""
+    tags: set[str] = {"all"}
+    tags.add("private" if repo.get("private") else "public")
+    tags.add("forks" if repo.get("fork") else "sources")
+    if repo.get("archived"):
+        tags.add("archived")
+    if repo.get("is_template"):
+        tags.add("templates")
+    if repo.get("mirror_url"):
+        tags.add("mirrors")
+    return tags
+
+
 def format_repo_type(repo: dict[str, Any]) -> str:
     """Build human-readable repository type label from API flags."""
     tags: list[str] = [
@@ -224,10 +245,15 @@ def format_repo_type(repo: dict[str, Any]) -> str:
         if repo.get("private")
         else "[green]Public[/green]",
     ]
-    if repo.get("fork"):
-        tags.append("[yellow]Fork[/yellow]")
+    tags.append(
+        "[yellow]Fork[/yellow]" if repo.get("fork") else "[blue]Source[/blue]",
+    )
     if repo.get("archived"):
         tags.append("[dim]Archived[/dim]")
+    if repo.get("is_template"):
+        tags.append("[magenta]Template[/magenta]")
+    if repo.get("mirror_url"):
+        tags.append("[cyan]Mirror[/cyan]")
     return " · ".join(tags)
 
 
@@ -237,7 +263,6 @@ def format_cell(repo: dict[str, Any], col: ColumnDef) -> str:
         return format_repo_type(repo)
 
     val = resolve_field(repo, col.field)
-
     if val is None or val == "" or val == []:
         return col.empty
 
@@ -264,9 +289,7 @@ def filter_repositories(
     """Filter and sort repository items according to active config."""
     matched: list[dict[str, Any]] = []
     for repo in repos:
-        if not cfg.include_archived and repo.get("archived"):
-            continue
-        if not cfg.include_forks and repo.get("fork"):
+        if cfg.repo_types and not (get_repo_types(repo) & set(cfg.repo_types)):
             continue
 
         name = str(repo.get("name", "")).lower()
@@ -315,6 +338,7 @@ def run(
         title=f"{cfg.title} ({username}) — {len(filtered)}/{len(repos)}",
         box=box.ROUNDED,
         show_lines=cfg.show_lines,
+        expand=cfg.expand,
         header_style="bold cyan",
     )
     for col in cfg.columns:
@@ -323,6 +347,10 @@ def run(
             style=col.style,
             justify=col.justify,  # type: ignore[arg-type]
             no_wrap=col.no_wrap,
+            width=col.width,
+            max_width=col.max_width,
+            ratio=col.ratio,
+            overflow=col.overflow,  # type: ignore[arg-type]
         )
 
     for repo in filtered:

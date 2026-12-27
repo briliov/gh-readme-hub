@@ -56,6 +56,21 @@ def parse_args() -> argparse.Namespace:
         help="Exclude repositories matching any name substring.",
     )
     repo_group.add_argument(
+        "--type",
+        nargs="+",
+        choices=[
+            "all",
+            "public",
+            "private",
+            "sources",
+            "forks",
+            "archived",
+            "templates",
+            "mirrors",
+        ],
+        help="Filter by GitHub repository type.",
+    )
+    repo_group.add_argument(
         "--lang",
         nargs="+",
         help="Filter repositories by primary language (e.g. Python).",
@@ -92,6 +107,7 @@ def build_repos_query(args: argparse.Namespace) -> ReposQuery:
     return ReposQuery(
         include=args.include,
         exclude=args.exclude,
+        repo_types=args.type,
         languages=args.lang,
         topics=args.topic,
         sort_by=args.sort,
@@ -118,14 +134,10 @@ def run_single_task(
             result = runner(dry_run=dry_run)
     except Exception as exc:
         tb_str = traceback.format_exc()
-        logger.error(
-            "=== [TASK: %s] FAILED: %s ===\n%s",
-            task_name,
-            exc,
-            tb_str,
-        )
+        logger.error("[TASK: %s] FAILED: %s", task_name, exc)
         sys.stderr.write(
-        logger.error('[TASK: %s] FAILED: %s', task_name, exc)
+            f"::error title=Task [{task_name}] failed::"
+            f"{type(exc).__name__}: {exc}\n",
         )
         return TaskResult(
             task=task_name,
