@@ -1,11 +1,11 @@
 title: Projects Showcase
 desc: Overview of personal pet projects, open-source tools, and backend practice repositories
-limit: 12
+limit: 15
 columns:
-- project
-- description
-- stack
-- status
+  - project
+  - description
+  - stack
+  - status
 statuses:
   active: Active
   wip: In Progress
@@ -14,133 +14,131 @@ tags:
     title: Personal Projects
     desc: Independent tools, automation bots, and developer utilities
     topics:
-    - showcase
+      - showcase
     key_stack:
-    - python
-    - disnake
-    - vk
-    - vk-api
-    - discord-bot
-    - discord-rpc
-    - sqlite
-    - pytest
-    - flake8
-    - ruff
-    - github-actions
-    - html5
-    - css
-    - markdown
+      - python
+      - disnake
+      - vk
+      - vk-api
+      - discord-bot
+      - discord-rpc
+      - sqlite
+      - pytest
+      - flake8
+      - ruff
+      - github-actions
+      - html5
+      - css
+      - markdown
   practicum:
     title: Yandex Practicum
-    desc: Extended 14-month backend engineering program focused on designing production
-      web services, relational database schemas, automated ETL data pipelines, and
-      containerized CI/CD deployments from scratch.
+    desc: Extended 14-month backend engineering program focused on designing production web services, relational database schemas, automated ETL data pipelines, and containerized CI/CD deployments from scratch.
     prefix:
-    - practicum-
+      - practicum-
     columns:
-    - project
-    - description
-    - stack
+      - project
+      - description
+      - stack
     groups:
-      django:
-        title: Django & DRF
-        desc: Full-stack web platforms and RESTful APIs built with Django & DRF
+      fullstack:
+        title: Full-Stack Web Platforms
+        desc: End-to-end web applications combining Django backends, frontend interfaces, and containerized deployment
         prefix:
-        - practicum-django-
-        - practicum-kittygram
+          - practicum-kittygram
+          - practicum-django-rest-api-foodgram
+          - practicum-django-blogicum
         key_stack:
-        - python
-        - django
-        - djangorest
-        - django-rest-framework
-        - pydantic
-        - pytest
-        - flake8
-        - ruff
-        - openapi
-        - swagger
-        - redocly
-        - jwt
-        - postman
-        - postgresql
-        - sqlite
-        - git
-        - github-actions
-        - powershell
-        - nginx
-        - docker
-        - react
-        - nodejs
-        - html5
-        - css
-        - bootstrap
-        - markdown
+          - python
+          - django
+          - djangorest
+          - django-rest-framework
+          - postgresql
+          - sqlite
+          - docker
+          - nginx
+          - github-actions
+          - jwt
+          - react
+          - bootstrap
+          - pytest
+      drf_apis:
+        title: Django REST APIs
+        desc: Documentation-first RESTful services with JWT authentication and OpenAPI/ReDoc specifications
+        prefix:
+          - practicum-django-rest-api-
+        key_stack:
+          - python
+          - django
+          - djangorest
+          - django-rest-framework
+          - pydantic
+          - jwt
+          - openapi
+          - swagger
+          - redocly
+          - postman
+          - pytest
       fastapi:
-        title: FastAPI & Async Services
-        desc: Asynchronous REST APIs with JWT, SQLAlchemy 2.0, Alembic, and cloud
-          integrations
+        title: FastAPI & SQLAlchemy 2.0
+        desc: Asynchronous microservices built on FastAPI, SQLAlchemy 2.0, Alembic migrations, and Pydantic
         prefix:
-        - practicum-qrkot
-        - practicum-room-reservation
-        - practicum-flask-
+          - practicum-qrkot
+          - practicum-room-reservation
         key_stack:
-        - python
-        - fastapi
-        - flask
-        - aiohttp
-        - pydantic
-        - pytest
-        - flake8
-        - ruff
-        - openapi
-        - swagger
-        - jwt
-        - postman
-        - postgresql
-        - sqlalchemy
-        - alembic
-        - sqlite
-        - httpx
-        - xlsxwriter
-        - git
-        - github-actions
-        - nginx
-        - docker
-        - html5
-        - css
-        - bootstrap
-      parsers:
-        title: Parsers & ETL Pipelines
-        desc: Automated BeautifulSoup/Scrapy parsers, Pandas Excel generators, and
-          Yandex Disk ETL
+          - python
+          - fastapi
+          - sqlalchemy
+          - alembic
+          - pydantic
+          - postgresql
+          - sqlite
+          - jwt
+          - openapi
+          - swagger
+          - httpx
+          - xlsxwriter
+          - pytest
+      flask_async:
+        title: Flask & Async Web
+        desc: Lightweight web services with asynchronous cloud storage integration via Aiohttp
         prefix:
-        - practicum-bs4-
-        - practicum-scrapy-
-        - practicum-yandex-disk-
-        - practicum-pandas-
+          - practicum-flask-
         key_stack:
-        - python
-        - pytest
-        - flake8
-        - pep8
-        - requests
-        - httpx
-        - oauth2
-        - beautifulsoup
-        - beautifulsoup4
-        - scrapy
-        - lxml
-        - pandas
-        - openpyxl
-        - xlsxwriter
-      other:
-        title: Bots & Core Python
-        desc: Automated Telegram notification bots and interactive Python applications
+          - python
+          - flask
+          - aiohttp
+          - sqlalchemy
+          - sqlite
+          - swagger
+          - postman
+          - pytest
+      scraping:
+        title: Web Scraping & Crawlers
+        desc: Synchronous and asynchronous HTML/XML scrapers for Python documentation and PEP tracking
+        prefix:
+          - practicum-bs4-
+          - practicum-scrapy-
+        key_stack:
+          - python
+          - beautifulsoup
+          - beautifulsoup4
+          - scrapy
+          - lxml
+          - requests
+          - pytest
+      etl_bots:
+        title: Data ETL, Bots & Automation
+        desc: Automated Excel/Yandex Disk reporting pipelines, Telegram polling bots, and core Python apps
         other: true
         key_stack:
-        - python
-        - pythonanywhere
-        - pygame
-        - telegram
-        - telegram-bot
-        - requests
+          - python
+          - pandas
+          - openpyxl
+          - xlsxwriter
+          - httpx
+          - oauth2
+          - telegram
+          - telegram-bot
+          - requests
+          - pygame
+          - pythonanywhere
