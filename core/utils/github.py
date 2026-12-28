@@ -270,7 +270,6 @@ def update_remote_repo_readme(
     return 'updated'
 
 
-
 def _git_blob_sha(content_bytes: bytes) -> str:
     """Compute exact Git blob SHA-1 digest for UTF-8 file bytes."""
     header = f'blob {len(content_bytes)}\0'.encode()
@@ -312,29 +311,15 @@ def sync_remote_repo_files(
 
     for old_path in sorted(existing_shas):
         if old_path not in desired_files:
-            if dry_run:
-                log_stage('[DRY-RUN] Would delete %s/%s', repo_name, old_path)
-                changed_paths.append(f'{repo_name}/{old_path}')
-                continue
-            file_info = github_request(
-                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
-            )
-            github_request(
-                f'{GITHUB_API_URL}/repos/{username}/{repo_name}/contents/{old_path}',
-                method='DELETE',
-                payload={
-                    'message': f'DOCS | Remove obsolete {old_path}',
-                    'sha': file_info['sha'],
-                },
-            )
-            log_stage('Deleted %s/%s', repo_name, old_path)
             changed_paths.append(f'{repo_name}/{old_path}')
-            tree_entries.append({
-                'path': old_path,
-                'mode': '100644',
-                'type': 'blob',
-                'sha': None,
-            })
+            tree_entries.append(
+                {
+                    'path': old_path,
+                    'mode': '100644',
+                    'type': 'blob',
+                    'sha': None,
+                }
+            )
 
     for rel_path, content in sorted(desired_files.items()):
         raw_bytes = content.encode('utf-8')
@@ -342,33 +327,22 @@ def sync_remote_repo_files(
         if existing_shas.get(rel_path) == new_sha:
             continue
 
-        if dry_run:
-            log_stage('[DRY-RUN] Would write %s/%s', repo_name, rel_path)
-            changed_paths.append(f'{repo_name}/{rel_path}')
-            continue
-
-        payload: dict[str, Any] = {
-            'message': f'DOCS | Update {rel_path}',
-            'content': base64.b64encode(content.encode('utf-8')).decode('ascii'),
-        }
-        if current_sha:
-            payload['sha'] = current_sha
-        github_request(api_url, method='PUT', payload=payload)
-        log_stage('Updated %s/%s', repo_name, rel_path)
         changed_paths.append(f'{repo_name}/{rel_path}')
-        tree_entries.append({
-            'path': rel_path,
-            'mode': '100644',
-            'type': 'blob',
-            'content': content,
-        })
+        tree_entries.append(
+            {
+                'path': rel_path,
+                'mode': '100644',
+                'type': 'blob',
+                'content': content,
+            }
+        )
 
     if not tree_entries:
         return []
 
     if dry_run:
         for target in changed_paths:
-            logger.info('[DRY-RUN] Would sync %s', target)
+            log_stage('[DRY-RUN] Would sync %s', target)
         return changed_paths
 
     new_tree = github_request(
@@ -390,7 +364,7 @@ def sync_remote_repo_files(
         method='PATCH',
         payload={'sha': new_commit['sha']},
     )
-    logger.info(
+    log_stage(
         'Atomically synced %d file(s) in %s/%s/ (1 commit)',
         len(tree_entries),
         username,
