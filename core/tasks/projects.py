@@ -68,7 +68,6 @@ def _fetch_all_repos(
             'username': username,
             'include_forks': False,
             'exclude_profile_repo': True,
-            'include_archived': False,
         },
         'queries': [
             {
