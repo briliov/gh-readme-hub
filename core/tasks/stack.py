@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import shutil
 import urllib.parse
 from collections import Counter, defaultdict
@@ -20,19 +19,20 @@ from core.constants import (
     STACK_END_MARKER,
     STACK_START_MARKER,
 )
+from core.report import (
+    TaskResult,
+    build_task_result,
+    is_verbose,
+    log_detail,
+    log_stage,
+    print_stack_report,
+)
 from core.utils.github import (
     collect_topics_data,
     fetch_brand_colors,
     get_username,
     update_remote_repo_readme,
 )
-from core.utils.reporter import (
-    TaskResult,
-    build_task_result,
-    print_stack_report,
-)
-
-logger = logging.getLogger(__name__)
 
 UNSORTED_GROUP_NAME: str = 'Unsorted'
 
@@ -162,7 +162,7 @@ def sync_stack_config(
 
     STACK_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     STACK_CONFIG_PATH.write_text(format_stack_yaml(payload), encoding='utf-8')
-    logger.info(
+    log_stage(
         'Updated %s (unsorted=%d, unresolved_repos=%d, unlinked_repos=%d).',
         STACK_CONFIG_PATH.name,
         len(unsorted_topics),
@@ -286,13 +286,13 @@ def run(*, dry_run: bool = False, **_kwargs: Any) -> TaskResult:
             or low_topic.startswith('status-')
         ):
             ignored_count += 1
-            logger.info('[%d/%d] %-22s -> IGNORED', idx, total, topic)
+            log_detail('[%d/%d] %-22s -> IGNORED', idx, total, topic)
             continue
 
         icon_res = resolve_icon_info(topic, brand_colors, pipeline)
         if not icon_res:
             missing_icons[topic] = repos
-            logger.warning('[%d/%d] %-22s -> SKIPPED', idx, total, topic)
+            log_detail('[%d/%d] %-22s -> SKIPPED', idx, total, topic)
             continue
 
         label = aliases.get(low_topic, topic.replace('-', ' ')).upper()
@@ -305,7 +305,7 @@ def run(*, dry_run: bool = False, **_kwargs: Any) -> TaskResult:
             )
         valid_topics[low_topic] = label
 
-        logger.info(
+        log_detail(
             '[%d/%d] %-22s -> OK | %s',
             idx,
             total,
@@ -322,7 +322,14 @@ def run(*, dry_run: bool = False, **_kwargs: Any) -> TaskResult:
             },
         )
 
-    print_stack_report(username, matched_records, missing_icons)
+    log_stage(
+        'Icon resolution: %d matched, %d skipped, %d ignored.',
+        len(matched_records),
+        len(missing_icons),
+        ignored_count,
+    )
+    if is_verbose():
+        print_stack_report(username, matched_records, missing_icons)
 
     updated_targets: list[str] = []
     unlinked_repos: dict[str, list[str]] = {}

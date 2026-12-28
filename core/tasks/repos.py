@@ -8,13 +8,13 @@ from typing import Any
 import yaml
 
 from core.constants import REPOS_CONFIG_PATH
-from core.utils.github import fetch_user_repositories, get_username
-from core.utils.reporter import (
+from core.report import (
     RichColumnSpec,
     TaskResult,
     build_task_result,
     print_rich_table,
 )
+from core.utils.github import fetch_user_repositories, get_username
 
 DEFAULT_EMPTY_CELL: str = '[dim]—[/dim]'
 REQUIRED_COL_KEYS: tuple[str, ...] = ('id', 'field', 'header')

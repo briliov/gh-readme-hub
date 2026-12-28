@@ -9,9 +9,16 @@ import sys
 import traceback
 
 import core  # noqa: F401
+from core.report import (
+    TaskResult,
+    Verbosity,
+    configure_report,
+    emit_execution_summary,
+    log_error,
+    log_warn,
+)
 from core.tasks import TASKS, TaskProtocol
 from core.tasks.repos import ReposQuery
-from core.utils.reporter import TaskResult, print_execution_summary
 
 logging.basicConfig(
     level=logging.INFO,
@@ -172,45 +179,69 @@ def run_single_task(
     return result
 
 
+def resolve_task_names(requested: list[str] | None) -> list[str]:
+    "Expand requested task names into an ordered deduplicated list."
+    if not requested or 'all' in requested:
+        return list(TASKS.keys())
+    ordered: list[str] = []
+    for name in requested:
+        if name not in ordered:
+            ordered.append(name)
+    return ordered
+
+
 def main() -> None:
-    """Dispatch selected synchronization tasks and emit structured feedback."""
+    "Parse CLI options, configure reporting, execute tasks, and emit report."
     args = parse_args()
+    configure_report(
+        verbosity=getattr(args, 'verbosity', Verbosity.NORMAL),
+        json_mode=args.json_report,
+    )
+
     if not TASKS:
-        logger.warning('No synchronization tasks registered in core.tasks.')
-        print_execution_summary([], as_json=args.json_report)
+        log_warn('No synchronization tasks registered in core.tasks.')
+        emit_execution_summary([], as_json=args.json_report)
         return
 
-    selected = list(TASKS.keys()) if not args.task or 'all' in args.task else args.task
-    repos_query = build_repos_query(args)
+    task_names = resolve_task_names(args.task)
     results: list[TaskResult] = []
-    has_failures = False
+    repos_query = ReposQuery(
+        include=getattr(args, 'include', None),
+        exclude=getattr(args, 'exclude', None),
+        repo_types=getattr(args, 'repo_types', None),
+        languages=getattr(args, 'languages', None),
+        topics=getattr(args, 'topics', None),
+        sort_by=getattr(args, 'sort_by', None),
+        descending=getattr(args, 'descending', None),
+        limit=getattr(args, 'limit', None),
+        columns=getattr(args, 'columns', None),
+        no_filters=getattr(args, 'no_filters', False),
+    )
 
-    for task_name in selected:
-        if task_name not in TASKS:
-            logger.error('=== [TASK: %s] UNKNOWN TASK ===', task_name)
-            sys.stderr.write(f'::error title=Unknown task::{task_name}\n')
+    for task_name in task_names:
+        runner = TASKS.get(task_name)
+        if runner is None:
+            log_error('=== [TASK: %s] UNKNOWN TASK ===', task_name)
             results.append(
                 TaskResult(
                     task=task_name,
                     status='failed',
-                    details={'error': f'Unknown task name: {task_name}'},
+                    details={'error': f'Unknown task: {task_name}'},
                 ),
             )
-            has_failures = True
             continue
 
-        result = run_single_task(
-            task_name,
-            TASKS[task_name],
-            dry_run=args.dry_run,
-            repos_query=repos_query,
+        results.append(
+            run_single_task(
+                task_name,
+                runner,
+                dry_run=args.dry_run,
+                repos_query=repos_query,
+            ),
         )
-        if result.status == 'failed':
-            has_failures = True
-        results.append(result)
 
-    print_execution_summary(results, as_json=args.json_report)
-    if has_failures:
+    emit_execution_summary(results, as_json=args.json_report)
+    if any(res.status == 'failed' for res in results):
         sys.exit(1)
 
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import base64
 import json
-import logging
 import os
 import re
 import subprocess
@@ -21,13 +20,12 @@ from core.constants import (
     REPO_ROOT,
     TOKEN,
 )
+from core.report import log_detail, log_error, log_stage, log_warn
 from core.utils.injector import (
     extract_anchor_options,
     inject_all_blocks,
     inject_block,
 )
-
-logger = logging.getLogger(__name__)
 
 SIMPLE_ICONS_META_URLS: tuple[str, ...] = (
     f'{RAW_GITHUB_URL}/simple-icons/simple-icons/develop/data/simple-icons.json',
@@ -82,9 +80,9 @@ def github_request(
             return json.loads(response.read().decode('utf-8'))
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode('utf-8', errors='replace')
-        logger.debug('GitHub HTTP %d on %s %s: %s', exc.code, method, url, err_body)
+        log_detail('GitHub HTTP %d on %s %s: %s', exc.code, method, url, err_body)
         if exc.code == 403 and method in ('PUT', 'POST', 'DELETE'):
-            logger.error(
+            log_error(
                 'HTTP 403 Forbidden on %s %s — check PAT_TOKEN secret permissions: %s',
                 method,
                 url,
@@ -103,7 +101,7 @@ def fetch_user_repositories(
     if cache_key in _REPOS_CACHE:
         return _REPOS_CACHE[cache_key]
 
-    logger.info('Fetching repositories for user: %s', username)
+    log_stage('Fetching repositories for user: %s', username)
     all_repos: list[dict[str, Any]] = []
     page = 1
     while True:
@@ -159,7 +157,7 @@ def fetch_brand_colors() -> dict[str, str]:
                         colors[slug] = f'#{hex_color}'
                 break
         except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-            logger.debug('Simple Icons fetch failed for %s: %s', meta_url, exc)
+            log_detail('Simple Icons fetch failed for %s: %s', meta_url, exc)
 
     try:
         dev_data = github_request(DEVICON_META_URL)
@@ -170,7 +168,7 @@ def fetch_brand_colors() -> dict[str, str]:
                 if name and len(hex_color) == 6:
                     colors[name] = f'#{hex_color}'
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        logger.warning('Could not fetch devicon.json colors: %s', exc)
+        log_warn('Could not fetch devicon.json colors: %s', exc)
 
     return colors
 
@@ -193,7 +191,7 @@ def collect_topics_data(
     sorted_topics = dict(
         sorted(topic_repos.items(), key=lambda item: (-len(item[1]), item[0])),
     )
-    logger.info(
+    log_stage(
         'Collected %d unique topics across %d repos.',
         len(sorted_topics),
         len(repo_topics),
@@ -217,7 +215,7 @@ def update_remote_repo_readme(
         file_info = github_request(api_url)
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
-            logger.debug('No README.md in %s (HTTP 404), skipping.', repo_name)
+            log_detail('No README.md in %s (HTTP 404), skipping.', repo_name)
             return 'missing_anchor'
         raise
 
@@ -258,7 +256,7 @@ def update_remote_repo_readme(
         return 'unchanged'
 
     if dry_run:
-        logger.info('[DRY-RUN] Would update %s/README.md', repo_name)
+        log_stage('[DRY-RUN] Would update %s/README.md', repo_name)
         return 'updated'
 
     payload = {
@@ -267,7 +265,7 @@ def update_remote_repo_readme(
         'sha': file_info['sha'],
     }
     github_request(api_url, method='PUT', payload=payload)
-    logger.info('Updated %s/README.md', repo_name)
+    log_stage('Updated %s/README.md', repo_name)
     return 'updated'
 
 
@@ -299,7 +297,7 @@ def sync_remote_repo_files(
     for old_path in sorted(existing_shas):
         if old_path not in desired_files:
             if dry_run:
-                logger.info('[DRY-RUN] Would delete %s/%s', repo_name, old_path)
+                log_stage('[DRY-RUN] Would delete %s/%s', repo_name, old_path)
                 changed_paths.append(f'{repo_name}/{old_path}')
                 continue
             file_info = github_request(
@@ -313,7 +311,7 @@ def sync_remote_repo_files(
                     'sha': file_info['sha'],
                 },
             )
-            logger.info('Deleted %s/%s', repo_name, old_path)
+            log_stage('Deleted %s/%s', repo_name, old_path)
             changed_paths.append(f'{repo_name}/{old_path}')
 
     # 2. Create or update desired files
@@ -331,7 +329,7 @@ def sync_remote_repo_files(
             continue
 
         if dry_run:
-            logger.info('[DRY-RUN] Would write %s/%s', repo_name, rel_path)
+            log_stage('[DRY-RUN] Would write %s/%s', repo_name, rel_path)
             changed_paths.append(f'{repo_name}/{rel_path}')
             continue
 
@@ -342,7 +340,7 @@ def sync_remote_repo_files(
         if current_sha:
             payload['sha'] = current_sha
         github_request(api_url, method='PUT', payload=payload)
-        logger.info('Updated %s/%s', repo_name, rel_path)
+        log_stage('Updated %s/%s', repo_name, rel_path)
         changed_paths.append(f'{repo_name}/{rel_path}')
 
     return changed_paths

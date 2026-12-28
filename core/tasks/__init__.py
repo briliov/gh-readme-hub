@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Protocol
 
+from core.report import TaskResult
 from core.tasks import projects, repos, stack
-from core.utils.reporter import TaskResult
 
 
 class TaskProtocol(Protocol):

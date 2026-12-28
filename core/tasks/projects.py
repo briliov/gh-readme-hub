@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import html
-import logging
 import urllib.parse
 from collections import Counter
 from typing import Any
@@ -20,14 +19,12 @@ from core.constants import (
     RAW_GITHUB_URL,
     TOKEN,
 )
+from core.report import TaskResult, build_task_result
 from core.utils.github import (
     get_username,
     sync_remote_repo_files,
     update_remote_repo_readme,
 )
-from core.utils.reporter import TaskResult, build_task_result
-
-logger = logging.getLogger(__name__)
 
 _COLUMN_HEADERS: dict[str, tuple[str, str]] = {
     'project': ('Project', 'left'),

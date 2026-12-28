@@ -11,7 +11,9 @@ from unittest.mock import MagicMock
 import pytest
 
 from core import __main__ as cli_main
-from core.utils import github, injector, reporter
+from core import report as reporter
+from core.report.outputs import ci as report_ci
+from core.utils import github, injector
 
 
 def test_inject_block_replaces_content_between_markers() -> None:
@@ -65,15 +67,6 @@ def test_build_task_result_statuses(
     assert res.status == expected
 
 
-def test_format_table_renders_unicode_borders() -> None:
-    """Verify stdlib Unicode table renders headers and rows cleanly."""
-    rendered = reporter.format_table(['Task', 'Status'], [['stack', 'OK']])
-    assert '╭─' in rendered
-    assert '│ Task  │ Status │' in rendered
-    assert '│ stack │ OK     │' in rendered
-    assert '╰─' in rendered
-
-
 def test_print_execution_summary_json_output(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -87,7 +80,7 @@ def test_print_execution_summary_json_output(
             details={'badges': 5},
         ),
     ]
-    reporter.print_execution_summary(sample, as_json=True)
+    reporter.emit_execution_summary(sample, as_json=True)
     captured = capsys.readouterr()
     parsed = json.loads(captured.out)
     assert len(parsed) == 1
@@ -105,7 +98,7 @@ def test_update_local_readme_dry_run_and_write(
         'Top\n<!-- A:START -->\nold\n<!-- A:END -->\nBottom',
         encoding='utf-8',
     )
-    monkeypatch.setattr(reporter, 'README_PATH', readme)
+    monkeypatch.setattr(report_ci, 'README_PATH', readme)
 
     assert reporter.update_local_readme(
         'new',
