@@ -78,15 +78,18 @@ tags:
           - redocly
           - postman
           - pytest
-      fastapi:
-        title: FastAPI & SQLAlchemy 2.0
-        desc: Asynchronous microservices built on FastAPI, SQLAlchemy 2.0, Alembic migrations, and Pydantic
+      async_web:
+        title: FastAPI & Async Web Services
+        desc: Asynchronous microservices built with FastAPI, Flask, Aiohttp, SQLAlchemy 2.0, and Alembic migrations
         prefix:
           - practicum-qrkot
           - practicum-room-reservation
+          - practicum-flask-
         key_stack:
           - python
           - fastapi
+          - flask
+          - aiohttp
           - sqlalchemy
           - alembic
           - pydantic
@@ -98,45 +101,33 @@ tags:
           - httpx
           - xlsxwriter
           - pytest
-      flask_async:
-        title: Flask & Async Web
-        desc: Lightweight web services with asynchronous cloud storage integration via Aiohttp
-        prefix:
-          - practicum-flask-
-        key_stack:
-          - python
-          - flask
-          - aiohttp
-          - sqlalchemy
-          - sqlite
-          - swagger
-          - postman
-          - pytest
-      scraping:
-        title: Web Scraping & Crawlers
-        desc: Synchronous and asynchronous HTML/XML scrapers for Python documentation and PEP tracking
+      scraping_etl:
+        title: Web Scraping & ETL Pipelines
+        desc: Automated HTML/XML crawlers, Pandas Excel report generators, and Yandex Disk cloud ETL pipelines
         prefix:
           - practicum-bs4-
           - practicum-scrapy-
+          - practicum-yandex-disk-
+          - practicum-pandas-
         key_stack:
           - python
           - beautifulsoup
           - beautifulsoup4
           - scrapy
           - lxml
-          - requests
-          - pytest
-      etl_bots:
-        title: Data ETL, Bots & Automation
-        desc: Automated Excel/Yandex Disk reporting pipelines, Telegram polling bots, and core Python apps
-        other: true
-        key_stack:
-          - python
           - pandas
           - openpyxl
           - xlsxwriter
           - httpx
           - oauth2
+          - requests
+          - pytest
+      bots_core:
+        title: Bots & Python Fundamentals
+        desc: Automated Telegram polling bots and core object-oriented Python applications
+        other: true
+        key_stack:
+          - python
           - telegram
           - telegram-bot
           - requests
