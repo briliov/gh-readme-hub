@@ -48,7 +48,7 @@ def resolve_out_dir(cli_out: Path | None, push: bool = False) -> Path:
         if not has_repo_target():
             sys.exit(
                 'Error: --push is unavailable because repository '
-            'assets/ directory was not found.',
+                'assets/ directory was not found.',
             )
         return REPO_ASSETS_DIR / 'banner'
     if cli_out is not None:
@@ -124,9 +124,7 @@ def list_fonts() -> None:
     """Print locally installed fonts and available remote fonts to install."""
     font_dir = get_figlet_font_dir()
     local_fonts = (
-        sorted(p.stem for p in font_dir.glob('*.flf'))
-        if font_dir.exists()
-        else []
+        sorted(p.stem for p in font_dir.glob('*.flf')) if font_dir.exists() else []
     )
     logger.info(f'Installed locally ({len(local_fonts)}):')
     logger.info(f'  {", ".join(local_fonts) if local_fonts else "None"}')
@@ -277,7 +275,7 @@ def build(args: argparse.Namespace) -> None:
             available = ', '.join(presets.keys())
             sys.exit(
                 f"Unknown preset '{args.preset}' in {PRESETS_PATH}. "
-            f"Available: {available}",
+                f'Available: {available}',
             )
         raw_colors = presets[args.preset]
         theme_label = args.preset
@@ -327,7 +325,7 @@ def build(args: argparse.Namespace) -> None:
         for x, ch in enumerate(line):
             if ch == ' ':
                 if buffer and last_hex:
-                    escaped = html.escape("".join(buffer))
+                    escaped = html.escape(''.join(buffer))
                     svg_spans.append(f'<tspan fill="{last_hex}">{escaped}</tspan>')
                     buffer.clear()
                 zsh_row.append(' ')
@@ -340,7 +338,7 @@ def build(args: argparse.Namespace) -> None:
             )
             if hex_c != last_hex:
                 if buffer and last_hex:
-                    escaped = html.escape("".join(buffer))
+                    escaped = html.escape(''.join(buffer))
                     svg_spans.append(f'<tspan fill="{last_hex}">{escaped}</tspan>')
                     buffer.clear()
                 zsh_row.append(f'%F{{{hex_c}}}')
@@ -350,20 +348,18 @@ def build(args: argparse.Namespace) -> None:
             buffer.append(ch)
 
         if buffer and last_hex:
-            escaped = html.escape("".join(buffer))
+            escaped = html.escape(''.join(buffer))
             svg_spans.append(f'<tspan fill="{last_hex}">{escaped}</tspan>')
 
         zsh_lines.append(''.join(zsh_row) + '%f')
         y_pos = round((y + pad + 0.85) * line_h, 2)
-        joined = "".join(svg_spans)
+        joined = ''.join(svg_spans)
         svg_rows.append(
             f'  <text x="{x_offset}" y="{y_pos}" xml:space="preserve">{joined}</text>',
         )
 
     v_pad = '\n' * pad
-    zsh_content = (
-        f'print -P \\\n"{v_pad}' + '\n'.join(zsh_lines) + f'{v_pad}"\n'
-    )
+    zsh_content = f'print -P \\\n"{v_pad}' + '\n'.join(zsh_lines) + f'{v_pad}"\n'
     zsh_out.write_text(zsh_content, encoding='utf-8')
 
     svg_w = round((width + pad * 2) * char_w, 2)
@@ -373,9 +369,7 @@ def build(args: argparse.Namespace) -> None:
         f'<svg width="{svg_w}" height="{svg_h}" viewBox="0 0 {svg_w} {svg_h}" '
         f'xmlns="{svg_ns}">\n'
         f'  <g font-family="JetBrains Mono, Menlo, Monaco, Consolas, monospace" '
-        f'font-size="{args.size}px">\n'
-        + '\n'.join(svg_rows)
-        + '\n  </g>\n</svg>\n'
+        f'font-size="{args.size}px">\n' + '\n'.join(svg_rows) + '\n  </g>\n</svg>\n'
     )
     svg_out.write_text(svg_content, encoding='utf-8')
     logger.info(
@@ -416,7 +410,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         '-c',
         '--colors',
         help=(
-            "Any number of comma/space-separated HEX colors "
+            'Any number of comma/space-separated HEX colors '
             "(e.g. '#ff0055,#ff8800,#00ffcc,#38bdf8')"
         ),
     )

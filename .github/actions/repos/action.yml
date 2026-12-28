@@ -1,0 +1,20 @@
+name: 'Task: Audit Repositories'
+description: 'Render repository audit table in workflow logs'
+inputs:
+  token:
+    description: 'GitHub PAT token'
+    required: true
+  extra-args:
+    description: 'Additional CLI arguments for repos task'
+    required: false
+    default: ''
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/setup-python
+
+    - name: Execute repos audit
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.token }}
+      run: PYTHONPATH=.:builders python -m core --task repos ${{ inputs.extra-args }}

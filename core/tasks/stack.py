@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import shutil
 import urllib.parse
 from collections import Counter, defaultdict
@@ -20,38 +19,41 @@ from core.constants import (
     STACK_END_MARKER,
     STACK_START_MARKER,
 )
+from core.report import (
+    TaskResult,
+    build_task_result,
+    is_verbose,
+    log_detail,
+    log_stage,
+    print_stack_report,
+)
 from core.utils.github import (
     collect_topics_data,
     fetch_brand_colors,
     get_username,
     update_remote_repo_readme,
 )
-from core.utils.reporter import (
-    TaskResult,
-    build_task_result,
-    print_stack_report,
-)
-
-logger = logging.getLogger(__name__)
 
 UNSORTED_GROUP_NAME: str = 'Unsorted'
 
+
 def load_stack_config() -> tuple[
-    set[str], dict[str, str], dict[str, list[str]],
+    set[str],
+    dict[str, str],
+    dict[str, list[str]],
 ]:
     """Load ignore list, label aliases, and topic groups from stack.yml."""
     if not STACK_CONFIG_PATH.is_file():
         return set(), {}, {}
     raw = yaml.safe_load(STACK_CONFIG_PATH.read_text(encoding='utf-8')) or {}
     ignore = {str(t).lower() for t in raw.get('ignore', [])}
-    aliases = {
-        str(k).lower(): str(v) for k, v in (raw.get('aliases') or {}).items()
-    }
+    aliases = {str(k).lower(): str(v) for k, v in (raw.get('aliases') or {}).items()}
     groups = {
         str(g): [str(t).lower() for t in (items or [])]
         for g, items in (raw.get('groups') or {}).items()
     }
     return ignore, aliases, groups
+
 
 def format_stack_yaml(payload: dict[str, Any]) -> str:
     """Render stack.yml with blank lines between sections, groups, and repos."""
@@ -109,6 +111,7 @@ def format_stack_yaml(payload: dict[str, Any]) -> str:
 
     return chr(10).join(lines) + chr(10)
 
+
 def sync_stack_config(
     username: str,
     ignore: set[str],
@@ -159,7 +162,7 @@ def sync_stack_config(
 
     STACK_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     STACK_CONFIG_PATH.write_text(format_stack_yaml(payload), encoding='utf-8')
-    logger.info(
+    log_stage(
         'Updated %s (unsorted=%d, unresolved_repos=%d, unlinked_repos=%d).',
         STACK_CONFIG_PATH.name,
         len(unsorted_topics),
@@ -167,6 +170,7 @@ def sync_stack_config(
         len(unlinked_by_url),
     )
     return unsorted_topics
+
 
 def format_grouped_html(
     topics: list[str],
@@ -248,11 +252,13 @@ def format_grouped_html(
         return f'<h2>{heading}</h2>{chr(10)}{body}'
     return body
 
+
 def _is_truthy(val: str | None) -> bool:
     """Return True if an anchor attribute string represents a boolean true."""
     return (val or '').strip().lower() in ('true', '1', 'yes')
 
-def run(*, dry_run: bool = False) -> TaskResult:
+
+def run(*, dry_run: bool = False, **_kwargs: Any) -> TaskResult:
     """Generate SVG badges, audit anchors, sync stack.yml, and update READMEs."""
     username = get_username()
     brand_colors = fetch_brand_colors()
@@ -280,24 +286,31 @@ def run(*, dry_run: bool = False) -> TaskResult:
             or low_topic.startswith('status-')
         ):
             ignored_count += 1
-            logger.info('[%d/%d] %-22s -> IGNORED', idx, total, topic)
+            log_detail('[%d/%d] %-22s -> IGNORED', idx, total, topic)
             continue
 
         icon_res = resolve_icon_info(topic, brand_colors, pipeline)
         if not icon_res:
             missing_icons[topic] = repos
-            logger.warning('[%d/%d] %-22s -> SKIPPED', idx, total, topic)
+            log_detail('[%d/%d] %-22s -> SKIPPED', idx, total, topic)
             continue
 
         label = aliases.get(low_topic, topic.replace('-', ' ')).upper()
         if not dry_run:
             create_svg_badge(
-                topic, icon_res.data_uri, icon_res.color, display_label=label,
+                topic,
+                icon_res.data_uri,
+                icon_res.color,
+                display_label=label,
             )
         valid_topics[low_topic] = label
 
-        logger.info(
-            '[%d/%d] %-22s -> OK | %s', idx, total, topic, icon_res.provider,
+        log_detail(
+            '[%d/%d] %-22s -> OK | %s',
+            idx,
+            total,
+            topic,
+            icon_res.provider,
         )
         matched_records.append(
             {
@@ -309,7 +322,14 @@ def run(*, dry_run: bool = False) -> TaskResult:
             },
         )
 
-    print_stack_report(username, matched_records, missing_icons)
+    log_stage(
+        'Icon resolution: %d matched, %d skipped, %d ignored.',
+        len(matched_records),
+        len(missing_icons),
+        ignored_count,
+    )
+    if is_verbose():
+        print_stack_report(username, matched_records, missing_icons)
 
     updated_targets: list[str] = []
     unlinked_repos: dict[str, list[str]] = {}
@@ -364,14 +384,9 @@ def run(*, dry_run: bool = False) -> TaskResult:
 
     if dry_run:
         categorized = {
-            t
-            for g, items in groups.items()
-            if g != UNSORTED_GROUP_NAME
-            for t in items
+            t for g, items in groups.items() if g != UNSORTED_GROUP_NAME for t in items
         }
-        unsorted_topics = sorted(
-            t for t in valid_topics if t not in categorized
-        )
+        unsorted_topics = sorted(t for t in valid_topics if t not in categorized)
     else:
         unsorted_topics = sync_stack_config(
             username,

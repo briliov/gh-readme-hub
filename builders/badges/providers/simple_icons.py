@@ -17,7 +17,9 @@ class SimpleIconsProvider(IconProvider):
     name = 'SimpleIcons'
 
     def fetch(
-        self, topic: str, brand_colors: dict[str, str],
+        self,
+        topic: str,
+        brand_colors: dict[str, str],
     ) -> IconResult | None:
         """Fetch an SVG icon from Simple Icons."""
         clean_name = topic.replace('-', '')
@@ -28,7 +30,10 @@ class SimpleIconsProvider(IconProvider):
                 if response.status == 200:
                     data_uri = colorize_svg(response.read(), target_color)
                     return IconResult(
-                        self.name, data_uri, f'{clean_name}.svg', target_color,
+                        self.name,
+                        data_uri,
+                        f'{clean_name}.svg',
+                        target_color,
                     )
         except urllib.error.HTTPError:
             return None

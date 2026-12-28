@@ -18,6 +18,7 @@ def test_stack_registered_in_tasks() -> None:
     assert 'stack' in TASKS
     assert TASKS['stack'] is stack.run
 
+
 def test_format_grouped_html_skips_unsorted_group() -> None:
     """Verify only explicit groups render in HTML while Unsorted is omitted."""
     valid = {'python': 'PYTHON', 'docker': 'DOCKER', 'redis': 'REDIS'}
@@ -36,6 +37,7 @@ def test_format_grouped_html_skips_unsorted_group() -> None:
     assert 'assets/badges/docker.svg' not in html
     assert 'assets/badges/redis.svg' not in html
 
+
 def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -53,7 +55,9 @@ def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     }
 
     def fake_resolve(
-        topic: str, colors: dict[str, str], pipeline: list,
+        topic: str,
+        colors: dict[str, str],
+        pipeline: list,
     ) -> IconResult | None:
         if topic in ('python', 'celery'):
             return IconResult(
@@ -78,7 +82,9 @@ def test_stack_run_syncs_unsorted_and_unresolved_to_config(
     monkeypatch.setattr(stack, 'get_username', lambda: 'briliov')
     monkeypatch.setattr(stack, 'fetch_brand_colors', lambda: {'python': '#3776ab'})
     monkeypatch.setattr(
-        stack, 'collect_topics_data', lambda _: (fake_topic_repos, fake_repo_topics),
+        stack,
+        'collect_topics_data',
+        lambda _: (fake_topic_repos, fake_repo_topics),
     )
     monkeypatch.setattr(stack, 'build_pipeline', list)
     monkeypatch.setattr(stack, 'resolve_icon_info', fake_resolve)
@@ -112,6 +118,7 @@ def test_stack_run_syncs_unsorted_and_unresolved_to_config(
         f'{stack.GITHUB_WEB_URL}/briliov/repo-a': ['celery', 'python', 'showcase'],
         expected_url: ['unknown-tech'],
     }
+
 
 def test_format_grouped_html_collapsible_spoiler() -> None:
     """Verify collapsible=True wraps content in <details> and hides when empty."""
