@@ -8,6 +8,7 @@ import pytest
 
 import core  # noqa: F401
 from core.tasks import TASKS, projects
+from core.utils import github as gh_utils
 from core.utils import injector
 
 
@@ -137,3 +138,43 @@ def test_multi_anchor_injection_with_compact_tags() -> None:
     )
     assert '<table>personal</table>' in updated
     assert '<table>practice</table>' in updated
+
+def test_sync_remote_repo_files_dry_run_lifecycle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify atomic Git Trees sync detects creations, updates, and deletions."""
+    same_sha = gh_utils._git_blob_sha(b'same content')
+    old_sha = gh_utils._git_blob_sha(b'old content')
+
+    def _fake_github_request(url: str, **_: object) -> dict[str, object]:
+        if url.endswith('/repos/briliov/briliov'):
+            return {'default_branch': 'main'}
+        if url.endswith('/git/ref/heads/main'):
+            return {'object': {'sha': 'commit_head_sha'}}
+        if url.endswith('/git/commits/commit_head_sha'):
+            return {'tree': {'sha': 'base_tree_sha'}}
+        if url.endswith('/git/trees/base_tree_sha?recursive=1'):
+            return {
+                'tree': [
+                    {'type': 'blob', 'path': 'projects/same.md', 'sha': same_sha},
+                    {'type': 'blob', 'path': 'projects/changed.md', 'sha': old_sha},
+                    {'type': 'blob', 'path': 'projects/obsolete.md', 'sha': 'deadbeef'},
+                ],
+            }
+        return {}
+
+    monkeypatch.setattr(gh_utils, 'github_request', _fake_github_request)
+
+    desired = {
+        'projects/same.md': 'same content',
+        'projects/changed.md': 'new content',
+        'projects/added.md': 'brand new',
+    }
+    changed = gh_utils.sync_remote_repo_files(
+        'briliov', 'briliov', desired, prefix_dir='projects', dry_run=True,
+    )
+    assert changed == [
+        'briliov/projects/obsolete.md',
+        'briliov/projects/added.md',
+        'briliov/projects/changed.md',
+    ]
