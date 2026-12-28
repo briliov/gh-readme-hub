@@ -2,10 +2,10 @@ title: Projects Showcase
 desc: Overview of personal pet projects, open-source tools, and backend practice repositories
 limit: 15
 columns:
-  - project
-  - description
-  - stack
-  - status
+- project
+- description
+- stack
+- status
 statuses:
   active: Active
   wip: In Progress
@@ -14,122 +14,133 @@ tags:
     title: Personal Projects
     desc: Independent tools, automation bots, and developer utilities
     topics:
-      - showcase
+    - showcase
     key_stack:
-      - python
-      - disnake
-      - vk
-      - vk-api
-      - discord-bot
-      - discord-rpc
-      - sqlite
-      - pytest
-      - flake8
-      - ruff
-      - github-actions
-      - html5
-      - css
-      - markdown
+    - python
+    - disnake
+    - vk
+    - vk-api
+    - discord-bot
+    - discord-rpc
+    - sqlite
+    - pytest
+    - flake8
+    - ruff
+    - github-actions
+    - html5
+    - css
+    - markdown
   practicum:
     title: Yandex Practicum
-    desc: Extended 14-month backend engineering program focused on designing production web services, relational database schemas, automated ETL data pipelines, and containerized CI/CD deployments from scratch.
+    desc: Extended 14-month backend engineering program focused on designing production
+      web services, relational database schemas, automated ETL data pipelines, and
+      containerized CI/CD deployments from scratch.
     prefix:
-      - practicum-
+    - practicum-
     columns:
-      - project
-      - description
-      - stack
+    - project
+    - description
+    - stack
     groups:
       fullstack:
         title: Full-Stack Web Platforms
-        desc: End-to-end web applications combining Django backends, frontend interfaces, and containerized deployment
+        desc: End-to-end web applications combining Django backends, frontend interfaces,
+          and containerized deployment
         prefix:
-          - practicum-kittygram
-          - practicum-django-rest-api-foodgram
-          - practicum-django-blogicum
+        - practicum-kittygram
+        - practicum-django-rest-api-foodgram
+        - practicum-django-blogicum
         key_stack:
-          - python
-          - django
-          - djangorest
-          - django-rest-framework
-          - postgresql
-          - sqlite
-          - docker
-          - nginx
-          - github-actions
-          - jwt
-          - react
-          - bootstrap
-          - pytest
+        - python
+        - django
+        - djangorest
+        - django-rest-framework
+        - postgresql
+        - sqlite
+        - docker
+        - nginx
+        - github-actions
+        - jwt
+        - react
+        - bootstrap
+        - pytest
       drf_apis:
         title: Django REST APIs
-        desc: Documentation-first RESTful services with JWT authentication and OpenAPI/ReDoc specifications
+        desc: Documentation-first RESTful services with JWT authentication and OpenAPI/ReDoc
+          specifications
         prefix:
-          - practicum-django-rest-api-
+        - practicum-django-rest-api-
         key_stack:
-          - python
-          - django
-          - djangorest
-          - django-rest-framework
-          - pydantic
-          - jwt
-          - openapi
-          - swagger
-          - redocly
-          - postman
-          - pytest
+        - python
+        - django
+        - djangorest
+        - django-rest-framework
+        - pydantic
+        - jwt
+        - openapi
+        - swagger
+        - redocly
+        - postman
+        - pytest
       async_web:
         title: FastAPI & Async Web Services
-        desc: Asynchronous microservices built with FastAPI, Flask, Aiohttp, SQLAlchemy 2.0, and Alembic migrations
+        desc: Asynchronous microservices built with FastAPI, Flask, Aiohttp, SQLAlchemy
+          2.0, and Alembic migrations
         prefix:
-          - practicum-qrkot
-          - practicum-room-reservation
-          - practicum-flask-
+        - practicum-qrkot
+        - practicum-room-reservation
+        - practicum-flask-
         key_stack:
-          - python
-          - fastapi
-          - flask
-          - aiohttp
-          - sqlalchemy
-          - alembic
-          - pydantic
-          - postgresql
-          - sqlite
-          - jwt
-          - openapi
-          - swagger
-          - httpx
-          - xlsxwriter
-          - pytest
+        - python
+        - fastapi
+        - flask
+        - aiohttp
+        - sqlalchemy
+        - alembic
+        - pydantic
+        - postgresql
+        - sqlite
+        - jwt
+        - openapi
+        - swagger
+        - httpx
+        - xlsxwriter
+        - pytest
       scraping_etl:
         title: Web Scraping & ETL Pipelines
-        desc: Automated HTML/XML crawlers, Pandas Excel report generators, and Yandex Disk cloud ETL pipelines
+        desc: Automated HTML/XML crawlers, Pandas Excel report generators, and Yandex
+          Disk cloud ETL pipelines
         prefix:
-          - practicum-bs4-
-          - practicum-scrapy-
-          - practicum-yandex-disk-
-          - practicum-pandas-
+        - practicum-bs4-
+        - practicum-scrapy-
+        - practicum-yandex-disk-
+        - practicum-pandas-
         key_stack:
-          - python
-          - beautifulsoup
-          - beautifulsoup4
-          - scrapy
-          - lxml
-          - pandas
-          - openpyxl
-          - xlsxwriter
-          - httpx
-          - oauth2
-          - requests
-          - pytest
+        - python
+        - beautifulsoup
+        - beautifulsoup4
+        - scrapy
+        - lxml
+        - pandas
+        - openpyxl
+        - xlsxwriter
+        - httpx
+        - oauth2
+        - requests
+        - pytest
       bots_core:
         title: Bots & Python Fundamentals
         desc: Automated Telegram polling bots and core object-oriented Python applications
         other: true
         key_stack:
-          - python
-          - telegram
-          - telegram-bot
-          - requests
-          - pygame
-          - pythonanywhere
+        - python
+        - telegram
+        - telegram-bot
+        - requests
+        - pygame
+        - pythonanywhere
+    exclude:
+    - practicum-django-testing
+    - practicum-training-parsing
+    - practicum-parser-yap
+    - practicum-telebot-kitty
