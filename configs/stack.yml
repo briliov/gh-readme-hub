@@ -118,9 +118,6 @@ unresolved:
     - beautifulsoup4
     - pep8
 
-  https://github.com/briliov/practicum-flask-async-yacut:
-    - aiohttp
-
   https://github.com/briliov/practicum-homework-bot:
     - python-telegram-bot
     - telegram-bot
