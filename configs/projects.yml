@@ -70,6 +70,7 @@ tags:
           specifications
         prefix:
         - practicum-django-rest-api-
+        - practicum-django-testing
         key_stack:
         - python
         - django
@@ -115,6 +116,8 @@ tags:
         - practicum-scrapy-
         - practicum-yandex-disk-
         - practicum-pandas-
+        - practicum-training-parsing
+        - practicum-parser-
         key_stack:
         - python
         - beautifulsoup
@@ -139,8 +142,3 @@ tags:
         - requests
         - pygame
         - pythonanywhere
-    exclude:
-    - practicum-django-testing
-    - practicum-training-parsing
-    - practicum-parser-yap
-    - practicum-telebot-kitty
