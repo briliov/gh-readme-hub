@@ -1,0 +1,34 @@
+name: 'Trigger: Sync Projects'
+
+on:
+  schedule:
+    - cron: '15 */6 * * *'
+  push:
+    branches: [master]
+    paths:
+      - 'configs/projects.yml'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview without modifying profile'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: cd-projects-sync
+  cancel-in-progress: false
+
+jobs:
+  run-projects:
+    name: Sync Projects Showcase
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - uses: ./.github/actions/projects
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          dry-run: ${{ inputs.dry_run || false }}

@@ -1,10 +1,16 @@
 ignore:
+  - algorithms
   - async
+  - asyncio
+  - automation
   - cli
+  - csv
   - disnake-bots
   - disnake-py
   - disnake-slash-command
   - html
+  - logging
+  - oop
   - parser
   - pep
   - python-dotenv
@@ -15,11 +21,19 @@ ignore:
   - scraping
   - telebot
   - unittest
+  - web-scraping
   - xlsx
   - yandex-disk-api
+  - yandex-lms
 
 aliases:
+  beautifulsoup4: BeautifulSoup
+  discord-bot: Discord
+  discord-rpc: Discord RPC
+  django-rest-framework: DRF
   djangorest: DRF
+  pep8: PEP 8
+  vk-api: VK
 
 groups:
   Backend & Frameworks:
@@ -34,6 +48,8 @@ groups:
     - pytest
     - flake8
     - pygame
+    - django-rest-framework
+    - pep8
 
   APIs & Integrations:
     - requests
@@ -46,6 +62,9 @@ groups:
     - disnake
     - telegram
     - vk
+    - vk-api
+    - discord-bot
+    - discord-rpc
 
   Databases & Storage:
     - postgresql
@@ -60,6 +79,7 @@ groups:
     - lxml
     - pandas
     - xlsxwriter
+    - beautifulsoup4
 
   DevOps & Cloud:
     - git
@@ -80,7 +100,6 @@ groups:
     - markdown
 
   Unsorted:
-    - automation
     - dotenv
     - javascript
     - json
@@ -95,40 +114,23 @@ unresolved:
   https://github.com/briliov/discord-private-channels:
     - discord-bot
 
-  https://github.com/briliov/learning-python-tasks:
-    - algorithms
-    - oop
-
   https://github.com/briliov/practicum-bs4-parser-pep:
     - beautifulsoup4
     - pep8
-    - web-scraping
 
   https://github.com/briliov/practicum-homework-bot:
-    - logging
     - python-telegram-bot
     - telegram-bot
 
   https://github.com/briliov/practicum-kittygram:
     - django-rest-framework
 
-  https://github.com/briliov/practicum-qrkot:
-    - asyncio
-
   https://github.com/briliov/practicum-qrkot-spreadsheets:
-    - asyncio
     - python3
-
-  https://github.com/briliov/practicum-scrapy-parser-pep:
-    - csv
 
   https://github.com/briliov/vk-rich-preference:
     - discord-rpc
     - vk-api
-
-  https://github.com/briliov/yandex-lms-python-basic:
-    - algorithms
-    - yandex-lms
 
 unlinked_repos:
   https://github.com/briliov/briliov.github.io:

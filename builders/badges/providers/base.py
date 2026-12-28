@@ -23,6 +23,8 @@ class IconProvider(ABC):
 
     @abstractmethod
     def fetch(
-        self, topic: str, brand_colors: dict[str, str],
+        self,
+        topic: str,
+        brand_colors: dict[str, str],
     ) -> IconResult | None:
         """Fetch and prepare an icon result for the given topic."""

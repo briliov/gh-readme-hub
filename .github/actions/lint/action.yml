@@ -1,0 +1,16 @@
+name: 'Lint & Unit Tests'
+description: 'Run Ruff and Pytest checks'
+runs:
+  using: 'composite'
+  steps:
+    - uses: ./.github/actions/setup-python
+      with:
+        include-dev: 'true'
+
+    - name: Run Ruff check
+      shell: bash
+      run: ruff check .
+
+    - name: Run Pytest
+      shell: bash
+      run: PYTHONPATH=.:builders python -m pytest -v

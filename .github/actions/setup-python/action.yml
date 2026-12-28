@@ -1,0 +1,23 @@
+name: 'Setup Python & Dependencies'
+description: 'Set up Python 3.13 and install project dependencies'
+inputs:
+  include-dev:
+    description: 'Install linters and pytest'
+    required: false
+    default: 'false'
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.13'
+        cache: 'pip'
+
+    - name: Install runtime dependencies
+      shell: bash
+      run: python -m pip install --upgrade pip -r requirements.txt
+
+    - name: Install dev dependencies
+      if: inputs.include-dev == 'true'
+      shell: bash
+      run: python -m pip install ruff pytest

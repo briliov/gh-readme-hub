@@ -1,0 +1,21 @@
+name: 'Trigger: Audit Repositories'
+
+on:
+  workflow_dispatch:
+    inputs:
+      args:
+        description: 'CLI flags (e.g. --no-filters --sort name --asc)'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  audit-repos:
+    name: Audit Repositories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/repos
+        with:
+          token: ${{ secrets.PAT_TOKEN || secrets.GITHUB_TOKEN }}
+          extra-args: ${{ inputs.args }}

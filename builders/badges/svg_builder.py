@@ -65,9 +65,7 @@ def _inline_svg_icon(data_uri: str, raw_color: str) -> str:
 
     svg_bytes = base64.b64decode(data_uri[len(prefix) :])
     universal_hex = (
-        adjust_universal_color(raw_color)
-        if raw_color.startswith('#')
-        else '#7d8590'
+        adjust_universal_color(raw_color) if raw_color.startswith('#') else '#7d8590'
     )
     colored_uri = colorize_svg(svg_bytes, universal_hex)
     colored_xml = base64.b64decode(colored_uri[len(prefix) :]).decode('utf-8')
@@ -92,8 +90,7 @@ def _inline_svg_icon(data_uri: str, raw_color: str) -> str:
 
     inner_xml = ''.join(inner_parts)
     return (
-        f'<svg x="12" y="7.5" width="15" height="15" '
-        f'viewBox="{vb}">{inner_xml}</svg>'
+        f'<svg x="12" y="7.5" width="15" height="15" viewBox="{vb}">{inner_xml}</svg>'
     )
 
 
@@ -117,15 +114,17 @@ def create_svg_badge(
             f'<svg xmlns="{SVG_NS}" width="{total_width}" height="30" '
             f'role="img" aria-label="{label}">'
         ),
-        (f'  <rect x="0.5" y="0.5" width="{total_width - 1}" height="29" rx="6" '
-        f'fill="#8b949e" fill-opacity="0.14" '
+        (
+            f'  <rect x="0.5" y="0.5" width="{total_width - 1}" height="29" rx="6" '
+            f'fill="#8b949e" fill-opacity="0.14" '
             f'stroke="#8b949e" stroke-opacity="0.32" stroke-width="1" />'
         ),
         f'  {inline_icon}',
-        (f'  <text x="{text_x:.1f}" y="19" fill="#7d8590" '
-        f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,'
+        (
+            f'  <text x="{text_x:.1f}" y="19" fill="#7d8590" '
+            f'font-family="-apple-system,BlinkMacSystemFont,Segoe UI,'
             f'Helvetica,Arial,sans-serif" '
-        f'font-size="11" font-weight="800" '
+            f'font-size="11" font-weight="800" '
             f'text-anchor="middle" letter-spacing="1.5">{label}</text>'
         ),
         '</svg>',

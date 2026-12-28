@@ -1,0 +1,67 @@
+---
+display:
+  title: 'GitHub Repositories Overview'
+  sort_by: stargazers_count
+  descending: true
+  show_lines: true
+  expand: true
+  columns:
+    - id: name
+      field: name
+      link_field: html_url
+      header: Repository
+      style: bold green
+      justify: left
+      no_wrap: true
+
+    - id: type
+      field: fork
+      header: Type
+      type: repo_type
+      style: white
+      justify: center
+      no_wrap: true
+
+    - id: description
+      field: description
+      header: Description
+      style: white
+      justify: left
+      ratio: 3
+      overflow: fold
+      empty: '[dim]— no description —[/dim]'
+
+    - id: topics
+      field: topics
+      header: Topics
+      type: list
+      separator: ', '
+      style: cyan
+      justify: left
+      ratio: 2
+      overflow: fold
+
+    - id: stars
+      field: stargazers_count
+      header: Stars
+      type: number
+      style: yellow
+      justify: right
+      no_wrap: true
+
+    - id: updated
+      field: updated_at
+      header: Updated
+      type: date
+      style: dim
+      justify: center
+      no_wrap: true
+
+filters:
+  include: []
+  exclude:
+    - practicum
+  types: []
+  languages: []
+  topics: []
+  limit: null

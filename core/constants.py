@@ -43,5 +43,11 @@ GITHUB_API_URL: str = 'https://' + '.'.join(('api', 'github', 'com'))
 RAW_GITHUB_URL: str = 'https://raw.githubusercontent.com'
 
 DEVICON_META_URL: str = f'{RAW_GITHUB_URL}/devicons/devicon/master/devicon.json'
-PROVIDER_ORDER: tuple[str, ...] = ('Custom', 'Devicon', 'SimpleIcons', 'Explore')
+PROVIDER_ORDER: tuple[str, ...] = (
+    'Custom',
+    'Devicon',
+    'SimpleIcons',
+    'Explore',
+)
 PROJECTS_DOCS_DIR: Path = REPO_ROOT / 'projects'
+REPOS_CONFIG_PATH: Path = REPO_ROOT / 'configs' / 'repos.yml'

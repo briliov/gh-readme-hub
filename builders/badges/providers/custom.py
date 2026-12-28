@@ -10,6 +10,7 @@ from badges.providers.base import IconProvider, IconResult
 
 _FILL_RE = re.compile(r'fill\s*=\s*["\'](#[0-9a-fA-F]{3,6})["\']')
 
+
 class CustomProvider(IconProvider):
     """Resolve icons from the local assets/custom_icons directory."""
 
