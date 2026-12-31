@@ -103,11 +103,20 @@ groups:
     - dotenv
     - javascript
     - json
+    - jupyter-notebook
+    - leetcode
     - scrapy
+    - solid
     - svg
     - yaml
 
 unresolved:
+  https://github.com/briliov/algo-and-notes:
+    - clean-architecture
+    - data-structures
+    - learning-notes
+    - software-architecture
+
   https://github.com/briliov/discord-embed-generator:
     - discord-bot
 
@@ -133,19 +142,26 @@ unresolved:
     - vk-api
 
 unlinked_repos:
+  https://github.com/briliov/algo-and-notes:
+    - algorithms
+    - clean-architecture
+    - data-structures
+    - flake8
+    - jupyter-notebook
+    - learning-notes
+    - leetcode
+    - oop
+    - pytest
+    - python
+    - showcase
+    - software-architecture
+    - solid
+
   https://github.com/briliov/briliov.github.io:
     - html5
     - javascript
     - json
     - portfolio
-    - showcase
-
-  https://github.com/briliov/learning-python-tasks:
-    - algorithms
-    - flake8
-    - oop
-    - pytest
-    - python
     - showcase
 
   https://github.com/briliov/yandex-lms-python-basic:
