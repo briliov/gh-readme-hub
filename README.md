@@ -50,14 +50,14 @@ gh-readme-hub/
 3. **Run synchronization tasks locally:**
    ```bash
    # Preview changes without modifying local files or remote repositories
-   PYTHONPATH=.:builders python -m core --dry-run
+   make dry-run
 
    # Run specific task(s)
-   PYTHONPATH=.:builders python -m core --task stack
-   PYTHONPATH=.:builders python -m core --task projects
+   make stack
+   make projects
 
    # Output machine-readable JSON report
-   PYTHONPATH=.:builders python -m core --json
+   make json
    ```
 
 ## Supported HTML Anchors
