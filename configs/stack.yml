@@ -38,134 +38,94 @@ aliases:
 groups:
   Backend & Frameworks:
     - python
-    - pythonanywhere
-    - django
-    - djangorest
     - fastapi
+    - django
+    - django-rest-framework
+    - djangorest
     - flask
     - aiohttp
     - pydantic
     - pytest
-    - flake8
-    - pygame
-    - django-rest-framework
-    - pep8
-
-  APIs & Integrations:
-    - requests
-    - httpx
+    - pythonanywhere
+  APIs & Bots:
     - openapi
     - swagger
     - jwt
     - oauth2
     - postman
-    - disnake
+    - requests
+    - httpx
     - telegram
-    - vk
     - vk-api
+    - vk
+    - disnake
     - discord-bot
     - discord-rpc
-
   Databases & Storage:
     - postgresql
     - sqlalchemy
     - alembic
     - sqlite
     - sql
-
-  Data & Scripting:
+  Scraping & Data:
+    - scrapy
+    - beautifulsoup4
     - beautifulsoup
-    - openpyxl
     - lxml
     - pandas
+    - openpyxl
     - xlsxwriter
-    - beautifulsoup4
-
-  DevOps & Cloud:
-    - git
-    - github-actions
-    - powershell
-    - nginx
-    - docker
-
   Frontend:
+    - javascript
     - react
     - nodejs
     - html5
     - css
     - bootstrap
-
-  Tools & Ecosystem:
+  DevOps & Cloud:
+    - git
+    - github-actions
+    - docker
+    - nginx
+    - powershell
+  Code Quality & Linting:
     - ruff
+    - flake8
+    - pep8
+  Formats & Notebooks:
+    - jupyter-notebook
+    - dotenv
+    - json
+    - yaml
     - markdown
 
-  Unsorted:
-    - dotenv
-    - javascript
-    - json
-    - jupyter-notebook
-    - leetcode
-    - scrapy
-    - solid
-    - svg
-    - yaml
-
-unresolved:
-  https://github.com/briliov/algo-and-notes:
-    - clean-architecture
-    - data-structures
-    - learning-notes
-    - software-architecture
-
-  https://github.com/briliov/discord-embed-generator:
-    - discord-bot
-
-  https://github.com/briliov/discord-private-channels:
-    - discord-bot
-
-  https://github.com/briliov/practicum-bs4-parser-pep:
-    - beautifulsoup4
-    - pep8
-
-  https://github.com/briliov/practicum-homework-bot:
-    - python-telegram-bot
-    - telegram-bot
-
-  https://github.com/briliov/practicum-kittygram:
-    - django-rest-framework
-
-  https://github.com/briliov/practicum-qrkot-spreadsheets:
-    - python3
-
-  https://github.com/briliov/vk-rich-preference:
-    - discord-rpc
-    - vk-api
-
-unlinked_repos:
-  https://github.com/briliov/algo-and-notes:
-    - algorithms
-    - clean-architecture
-    - data-structures
-    - flake8
-    - jupyter-notebook
-    - learning-notes
-    - leetcode
-    - oop
-    - pytest
-    - python
-    - showcase
-    - software-architecture
-    - solid
-
-  https://github.com/briliov/briliov.github.io:
-    - html5
-    - javascript
-    - json
-    - portfolio
-    - showcase
-
-  https://github.com/briliov/yandex-lms-python-basic:
-    - algorithms
-    - python
-    - showcase
-    - yandex-lms
+ignore:
+  - algorithms
+  - async
+  - asyncio
+  - automation
+  - cli
+  - csv
+  - disnake-bots
+  - disnake-py
+  - disnake-slash-command
+  - html
+  - leetcode
+  - logging
+  - oop
+  - parser
+  - pep
+  - python-dotenv
+  - redoc
+  - redocly
+  - rest-api
+  - rich-text-editor
+  - scraping
+  - solid
+  - svg
+  - telebot
+  - unittest
+  - web-scraping
+  - xlsx
+  - yandex-disk-api
+  - yandex-lms
